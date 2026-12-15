@@ -1,0 +1,18 @@
+-- Borrador del campo de teclado (data-model.md, entidad `keyboard_draft`): una sola fila.
+CREATE TABLE keyboard_draft (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    text TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+select:
+SELECT text FROM keyboard_draft WHERE id = 1;
+
+upsert:
+INSERT OR REPLACE INTO keyboard_draft(id, text, updated_at) VALUES (1, ?, ?);
+
+clear:
+INSERT OR REPLACE INTO keyboard_draft(id, text, updated_at) VALUES (1, '', ?);
+
+count:
+SELECT count(*) FROM keyboard_draft;
