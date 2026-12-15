@@ -17,3 +17,26 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# Claves de firma de Android (feature 7 y builds firmados)
+*.jks
+*.keystore
+keystore.properties
+
+# Secretos y variables locales
+.env
+.env.*
+.dev.vars
+
+# Proxy (Cloudflare Worker / Wrangler, feature 2)
+.wrangler/
+
+# Claude Code: configuración personal (el resto de .claude/ sí se sube)
+.claude/settings.local.json
+
+# Diagnósticos
+*.log
+*.hprof
+
+# Windows
+Thumbs.db
