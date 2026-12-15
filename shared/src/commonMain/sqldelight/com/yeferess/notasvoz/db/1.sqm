@@ -1,0 +1,5 @@
+-- Versión 1 → 2: tabla de ajustes (idioma del reconocedor, FR-030). No toca las notas.
+CREATE TABLE app_setting (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);

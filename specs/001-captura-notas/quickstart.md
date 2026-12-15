@@ -33,6 +33,9 @@ Resultado esperado: todas pasan. Cobertura mínima, una prueba por criterio dete
 | Limpieza de audio | `PENDING` de 90 días conserva audio; `PROCESSED` de 29 días conserva; de 30 y 31 días borra audio y conserva texto; huérfanos borrados | FR-022–FR-026, SC-007 |
 | WAV | cabecera correcta para N bytes; duración desde tamaño; reparación de cabecera provisional | R4 |
 | Rendimiento | consulta de bandeja con 500 notas (driver en memoria) | SC-006 (referencial) |
+| Idioma | orden es-CO, es-US, es-MX, es-419; primero instalado, luego descargándose, luego descargable; es-ES nunca; elección del usuario guardada y respetada si el teléfono la admite; "Automático" la borra; elegir uno descargable pide la descarga; sin respuesta del teléfono se usa el último; sin ninguno se graba sin transcribir | FR-030 |
+| Ajustes | guardar, reemplazar y borrar una clave | FR-030 |
+| Montos | "120.000", "120,000", "120 mil" y "ciento veinte mil" = 120000; cifras, palabras, "$"/"pesos", decimales solo con mil/millones; "12,50", "hola" y "0" no son montos | FR-031 |
 
 ## 3. Lista de verificación en dispositivo real
 
@@ -41,6 +44,11 @@ Instalar: `./gradlew :androidApp:installDebug`. Marcar cada punto en el teléfon
 - [ ] Primera grabación pide el permiso de micrófono; al negarlo aparece el aviso y se puede
       guardar una nota por teclado (FR-009, US2-3).
 - [ ] Si falta la voz en español sin conexión, aparece "Descargar" sin bloquear la grabación (R3).
+- [ ] Con es-ES instalado, la app **no** lo usa: "Idioma" muestra el español latinoamericano en
+  uso (o el que se descarga) y cada opción con su estado (FR-030).
+- [ ] Elegir otro idioma en "Idioma" → la siguiente grabación lo usa; sigue elegido al reabrir la
+  app; "Automático" vuelve al orden es-CO, es-US, es-MX, es-419 (FR-030).
+- [ ] Actualizar la app sobre una versión anterior conserva todas las notas (migración, R15).
 - [ ] Mantener, decir "gasté doce mil en almuerzo", soltar → nota arriba en la bandeja con texto y
       audio en < 1 s (US1-1, SC-002).
 - [ ] La transcripción aparece en vivo mientras se habla (R1).

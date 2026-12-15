@@ -55,3 +55,13 @@ Leyenda: ✅ pasó · ❌ falló · ⏳ pendiente. "adb" = automatizado con `adb
 | APK sin permiso `INTERNET` (Principio III) | ✅ | 2026-12-15 | aapt | Solo `RECORD_AUDIO` (más permisos internos de AndroidX). |
 | SC-006: 500 notas, la bandeja abre en < 1 s y se desplaza fluida | ✅ | 2026-12-15 | adb (`am start -W`, `gfxinfo`) | 560 notas. **Release** (firmada con llave de depuración solo para medir): arranque en frío 0,64–0,90 s; desplazamiento 0,6 % de cuadros lentos (p50 9 ms, p90 21 ms). Depuración: en frío 1,5–1,9 s, reapertura con proceso vivo 0,18–0,40 s, 20 % de cuadros lentos (la versión de depuración no está optimizada). |
 | SC-001: nota completa en < 3 s desde la app abierta | ✅ | 2026-12-15 | manual (usuario) | Verificado por el usuario. |
+
+## Ajuste posterior — idioma y migración (FR-030, R15)
+
+| Punto | Resultado | Fecha | Cómo | Notas |
+|---|---|---|---|---|
+| Actualizar sobre la versión anterior conserva las notas (migración 1 → 2) | ✅ | 2026-12-15 | adb + copia de la base | `user_version` 2, tabla `app_setting` creada, 561 notas `PENDING` intactas. |
+| Con es-ES instalado no se usa; se elige el latinoamericano disponible | ✅ | 2026-12-15 | adb + logcat + base | El teléfono informa instalados `[en-US, es-ES]` y de español solo `es-US` descargable; la app guardó `speech_language_last = es-US`. |
+| Aparece "Descargar" y, al descargar es-US, las notas se transcriben en es-US | ✅ | 2026-12-15 | manual (usuario) | Verificado por el usuario. |
+| "Idioma" muestra los cuatro con su estado; elegir uno y reabrir lo conserva; "Automático" vuelve al orden | ✅ | 2026-12-15 | manual (usuario) | Verificado por el usuario. En este teléfono es-CO, es-MX y es-419 deberían verse "No disponible en este teléfono". |
+

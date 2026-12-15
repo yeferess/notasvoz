@@ -136,7 +136,7 @@ Android nativo (Kotlin)            iOS nativo (Swift)
 | Fechas | kotlinx-datetime, zona horaria America/Bogota por defecto |
 | HTTP | Ktor client hacia el proxy |
 | Trabajo en segundo plano | WorkManager (Android), BGTaskScheduler (iOS) |
-| Voz a texto | Reconocedor en el dispositivo de cada sistema, en español (es-CO) |
+| Voz a texto | Reconocedor en el dispositivo de cada sistema, en español de Latinoamérica: es-CO, es-US, es-MX, es-419 (ver FR-030 de la feature 1) |
 | Calendario | CalendarContract (Android), EventKit (iOS) |
 | Proxy | Cloudflare Worker con límite de uso; antes de publicar, Play Integrity y App Attest |
 

@@ -105,8 +105,8 @@ nota en la bandeja con su audio (US1-2). También: matar la app a mitad de graba
 - [X] T030 [US1] Crear `CM/capture/MaintenanceService.kt` con `recoverRecordings()` (repara el WAV vía `AudioFileStore.repairWavHeader` y aplica `RecordingRules`; ignora la nota de la grabación activa, research R9) y `run()`, que por ahora solo recupera, hasta que pase T026
 - [X] T031 [US1] Agregar a `CM/ui/CaptureViewModel.kt` los eventos de grabación (`onRecordPress`, `onRecordDrag`, `onRecordRelease`, temporizador de 60 s, `onAppBackground`, `onAppForeground` → `MaintenanceService.run()` solo si no hay grabación en curso, `onDownloadSpeechModel`), el estado `recording` y los avisos `MicPermissionNeeded`, `SpeechModelMissing`, `MicUnavailable`, `StorageFull` y `HoldToRecord`, hasta que pase T027
 - [X] T032 [US1] Crear `CM/ui/RecordButton.kt` (gesto de mantener presionado, arrastre hacia "Suelta aquí para cancelar", tiempo transcurrido y texto en vivo) e integrarlo en `CM/ui/CaptureScreen.kt` junto con los avisos
-- [X] T033 [P] [US1] Implementar `AM/platform/AndroidVoiceRecorder.kt`: `AudioRecord` PCM 16 kHz mono 16 bit; escribe el WAV con cabecera provisional y vacía a disco cada ≤ 200 ms; reenvía el PCM por `ParcelFileDescriptor.createPipe()` a `SpeechRecognizer.createOnDeviceSpeechRecognizer` con `EXTRA_AUDIO_SOURCE*`, idioma `es-CO` con respaldo `es` y parciales activados; un error del reconocedor no detiene la grabación; el foco de audio, las llamadas y `IOException` de disco llegan como `onInterrupted`; `stop()` retorna en < 200 ms (contracts/platform-interfaces.md, research R1, R4)
-- [X] T034 [P] [US1] Implementar `AM/platform/AndroidSpeechModelStatus.kt` con `checkRecognitionSupport` y `triggerModelDownload` para `es-CO`/`es` (research R3)
+- [X] T033 [P] [US1] Implementar `AM/platform/AndroidVoiceRecorder.kt`: `AudioRecord` PCM 16 kHz mono 16 bit; escribe el WAV con cabecera provisional y vacía a disco cada ≤ 200 ms; reenvía el PCM por `ParcelFileDescriptor.createPipe()` a `SpeechRecognizer.createOnDeviceSpeechRecognizer` con `EXTRA_AUDIO_SOURCE*`, idioma `es-CO` con respaldo `es` (revisado en T078: el idioma que decide FR-030) y parciales activados; un error del reconocedor no detiene la grabación; el foco de audio, las llamadas y `IOException` de disco llegan como `onInterrupted`; `stop()` retorna en < 200 ms (contracts/platform-interfaces.md, research R1, R4)
+- [X] T034 [P] [US1] Implementar `AM/platform/AndroidSpeechModelStatus.kt` con `checkRecognitionSupport` y `triggerModelDownload` para `es-CO`/`es` (research R3; revisado en T078: es-CO, es-US, es-MX, es-419 según FR-030)
 - [X] T035 [US1] En `androidApp/src/main/kotlin/com/yeferess/notasvoz/MainActivity.kt`: pedir `RECORD_AUDIO` en tiempo de ejecución al primer intento de grabar y conectar `ON_START` → `onAppForeground` y `ON_STOP` → `onAppBackground`
 - [X] T036 [US1] Ejecutar en el teléfono los puntos de US1 de `quickstart.md` §3 (permiso, idioma, grabar, modo avión con 20 notas, cierre forzado tras soltar y a mitad de grabación, apagar grabando, < 0,5 s, cancelar, 60 s, llamada, micrófono ocupado, 20 notas en silencio) y anotar los resultados en `specs/001-captura-notas/verificacion-dispositivo.md`
 
@@ -204,9 +204,40 @@ y ejecutar el mantenimiento (US4).
 
 ---
 
+## Phase 8: Ajuste posterior — idioma latinoamericano y montos (FR-030, FR-031)
+
+**Purpose**: pedido del usuario del 2026-12-15, tras la verificación en el teléfono, donde el
+reconocedor usaba es-ES. Ver spec (Clarifications, FR-030, FR-031) y research R3, R15 y R16.
+
+**Independent Test**: con es-ES instalado, la app no lo usa; "Idioma" permite elegir es-CO,
+es-US, es-MX o es-419 y la elección se conserva; "120.000", "120,000", "120 mil" y "ciento
+veinte mil" se interpretan como 120000.
+
+### Tests ⚠️
+
+- [X] T069 [P] Pruebas del intérprete de montos (FR-031) en shared/src/commonTest/kotlin/com/yeferess/notasvoz/money/AmountParserTest.kt
+- [X] T070 [P] Pruebas de la regla de elección de idioma (orden, es-ES nunca, elección del usuario) en shared/src/commonTest/kotlin/com/yeferess/notasvoz/speech/SpeechLanguagesTest.kt
+- [X] T071 [P] Pruebas del servicio de idioma (guardar, Automático, descarga, sin respuesta, sin idioma) en shared/src/commonTest/kotlin/com/yeferess/notasvoz/speech/SpeechLanguageServiceTest.kt
+- [X] T072 [P] Prueba de ajustes clave-valor (`data-model.md` `app_setting.key`, `app_setting.value`) en shared/src/commonTest/kotlin/com/yeferess/notasvoz/settings/SettingsRepositoryTest.kt
+- [X] T073 [P] Pruebas del selector de idioma en el ViewModel y del idioma pasado al grabador en shared/src/commonTest/kotlin/com/yeferess/notasvoz/ui/CaptureViewModelLanguageTest.kt; adaptar `FakeSpeechModelStatus`, `FakeVoiceRecorder` y `VmEnv`
+
+### Implementation
+
+- [X] T074 [P] Intérprete de montos con `Long` en centésimas (R16) en shared/src/commonMain/kotlin/com/yeferess/notasvoz/money/AmountParser.kt
+- [X] T075 Tabla de ajustes y migración 1 → 2 (`data-model.md` `app_setting.key`, `app_setting.value`; R15) en shared/src/commonMain/sqldelight/com/yeferess/notasvoz/db/Settings.sq y shared/src/commonMain/sqldelight/com/yeferess/notasvoz/db/1.sqm; repositorio en shared/src/commonMain/kotlin/com/yeferess/notasvoz/settings/SettingsRepository.kt
+- [X] T076 Regla de elección y servicio de idioma en shared/src/commonMain/kotlin/com/yeferess/notasvoz/speech/SpeechLanguages.kt y shared/src/commonMain/kotlin/com/yeferess/notasvoz/speech/SpeechLanguageService.kt
+- [X] T077 Contratos nuevos: `SpeechModelStatus.availability`/`requestDownload(language)` y `VoiceRecorder.start(audioFile, language, listener)` en shared/src/commonMain/kotlin/com/yeferess/notasvoz/platform/; `CaptureService` recibe el idioma; iOS en shared/src/iosMain/kotlin/com/yeferess/notasvoz/platform/IosPlatform.kt
+- [X] T078 Android: `checkRecognitionSupport` por idioma y `triggerModelDownload(language)` en shared/src/androidMain/kotlin/com/yeferess/notasvoz/platform/AndroidSpeechModelStatus.kt; el grabador usa el idioma recibido (o no crea reconocedor si es `null`) en shared/src/androidMain/kotlin/com/yeferess/notasvoz/platform/AndroidVoiceRecorder.kt
+- [X] T079 ViewModel y UI: botón "Idioma", selector y textos en shared/src/commonMain/kotlin/com/yeferess/notasvoz/ui/CaptureViewModel.kt, shared/src/commonMain/kotlin/com/yeferess/notasvoz/ui/CaptureScreen.kt, shared/src/commonMain/kotlin/com/yeferess/notasvoz/ui/LanguagePickerDialog.kt y shared/src/commonMain/composeResources/values/strings.xml; armado en shared/src/commonMain/kotlin/com/yeferess/notasvoz/AppContainer.kt
+- [X] T080 Verificación en el teléfono (quickstart §3, puntos de FR-030 y migración) registrada en specs/001-captura-notas/verificacion-dispositivo.md
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
+
+- **Fase 8 (ajuste posterior)**: depende de la feature completa (fases 1–7). Sus pruebas (T069–T073) van antes de su implementación (T074–T079); T080 al final.
 
 - **Setup (Phase 1)**: sin dependencias. T005 depende de T001–T004.
 - **Foundational (Phase 2)**: depende de Setup; bloquea todas las historias.

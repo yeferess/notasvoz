@@ -1,0 +1,14 @@
+-- Ajustes del usuario (data-model.md, entidad `app_setting`). Hoy: idioma del reconocedor.
+CREATE TABLE app_setting (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);
+
+get:
+SELECT value FROM app_setting WHERE key = ?;
+
+put:
+INSERT OR REPLACE INTO app_setting(key, value) VALUES (?, ?);
+
+remove:
+DELETE FROM app_setting WHERE key = ?;

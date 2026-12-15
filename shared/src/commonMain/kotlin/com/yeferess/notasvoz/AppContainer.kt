@@ -11,6 +11,8 @@ import com.yeferess.notasvoz.platform.DatabaseDriverFactory
 import com.yeferess.notasvoz.platform.MicPermission
 import com.yeferess.notasvoz.platform.SpeechModelStatus
 import com.yeferess.notasvoz.platform.VoiceRecorder
+import com.yeferess.notasvoz.settings.SettingsRepository
+import com.yeferess.notasvoz.speech.SpeechLanguageService
 import com.yeferess.notasvoz.ui.CaptureViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,10 +35,12 @@ class AppContainer(
     val database = NotasVozDatabase(driverFactory.create())
     val repository = CaptureRepository(database)
     val drafts = DraftRepository(database)
+    val settings = SettingsRepository(database)
+    val speechLanguage = SpeechLanguageService(speechModel, settings, Dispatchers.IO)
 
     /** Vive lo que el proceso: las sesiones de transcripción no dependen de la pantalla. */
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val service = CaptureService(repository, recorder, files, clock, serviceScope, Dispatchers.IO, drafts)
+    val service = CaptureService(repository, recorder, files, clock, serviceScope, Dispatchers.IO, drafts, speechLanguage::current)
     val maintenance = MaintenanceService(repository, files, clock) { service.activeRecording.value?.id }
 
     fun createViewModel(scope: CoroutineScope = MainScope()) = CaptureViewModel(
@@ -44,7 +48,7 @@ class AppContainer(
         service = service,
         maintenance = maintenance,
         drafts = drafts,
-        speechModel = speechModel,
+        speechLanguage = speechLanguage,
         player = player,
         files = files,
         permission = permission,

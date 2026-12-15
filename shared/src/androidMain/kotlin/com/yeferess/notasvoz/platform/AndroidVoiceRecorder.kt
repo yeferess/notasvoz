@@ -34,8 +34,6 @@ import java.io.OutputStream
 class AndroidVoiceRecorder(
     private val context: Context,
     private val files: AndroidAudioFileStore,
-    /** Idioma elegido por [AndroidSpeechModelStatus] (es-CO con respaldo es). */
-    private val language: () -> String,
 ) : VoiceRecorder {
 
     override val isAvailable: Boolean =
@@ -47,14 +45,14 @@ class AndroidVoiceRecorder(
     @Volatile
     private var session: Session? = null
 
-    override fun start(audioFile: String, listener: VoiceRecorderListener) {
+    override fun start(audioFile: String, language: String?, listener: VoiceRecorderListener) {
         check(session == null) { "ya hay una grabación en curso" }
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             throw RecorderStartException.PermissionDenied()
         }
         if (files.dir.usableSpace < MIN_FREE_BYTES) throw RecorderStartException.StorageFull()
 
-        val s = Session(audioFile, listener)
+        val s = Session(audioFile, language, listener)
         s.open()
         session = s
     }
@@ -73,7 +71,7 @@ class AndroidVoiceRecorder(
         files.delete(s.fileName)
     }
 
-    private inner class Session(val fileName: String, val listener: VoiceRecorderListener) {
+    private inner class Session(val fileName: String, val language: String?, val listener: VoiceRecorderListener) {
         private lateinit var record: AudioRecord
         private lateinit var out: FileOutputStream
         private var pipeOut: OutputStream? = null
@@ -199,7 +197,7 @@ class AndroidVoiceRecorder(
         // ---------------------------------------------------------- reconocedor
 
         private fun startRecognizer() {
-            if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            if (language == null || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 listener.onTranscriptionUnavailable(TranscriptionIssue.RECOGNIZER_UNAVAILABLE)
                 return
             }
@@ -207,7 +205,7 @@ class AndroidVoiceRecorder(
             pipeOut = ParcelFileDescriptor.AutoCloseOutputStream(writeEnd)
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, readEnd)
                 putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)

@@ -12,7 +12,8 @@ Graba del micrófono a un archivo WAV y, a la vez, entrega texto del reconocedor
 ```kotlin
 interface VoiceRecorder {
     val isAvailable: Boolean                       // false en iOS (por ahora) o sin micrófono
-    fun start(audioFile: String, listener: VoiceRecorderListener)   // empieza a escribir el WAV
+    // Empieza a escribir el WAV y transcribe en `language` (p. ej. "es-CO"); null = sin transcribir
+    fun start(audioFile: String, language: String?, listener: VoiceRecorderListener)
     fun stop(): RecordingResult                    // cierra el WAV; devuelve la duración real
     fun cancel()                                   // detiene y borra el archivo
 }
@@ -39,10 +40,17 @@ Garantías que debe cumplir la implementación Android:
 
 ```kotlin
 interface SpeechModelStatus {
-    suspend fun check(): SpeechModelState          // INSTALLED, DOWNLOADABLE, UNSUPPORTED
-    fun requestDownload()                          // abre la descarga del idioma (no bloquea)
+    // Estado de cada idioma pedido: INSTALLED, DOWNLOADING, DOWNLOADABLE o UNSUPPORTED.
+    // Mapa vacío = no se pudo consultar (el núcleo conserva el último idioma conocido).
+    suspend fun availability(languages: List<String>): Map<String, LanguageAvailability>
+    fun requestDownload(language: String)          // pide la descarga (no bloquea)
 }
 ```
+
+Qué idioma se usa lo decide el núcleo (`SpeechLanguages` y `SpeechLanguageService`, FR-030 y
+research R3), no la plataforma. En Android la implementación usa `checkRecognitionSupport`
+(instalados, `pending` y `supported`) y `triggerModelDownload`; en iOS responde `UNSUPPORTED`
+hasta la feature 6.
 
 ## `AudioFileStore`
 

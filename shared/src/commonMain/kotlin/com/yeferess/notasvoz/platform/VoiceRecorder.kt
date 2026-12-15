@@ -17,10 +17,11 @@ interface VoiceRecorder {
     val isAvailable: Boolean
 
     /**
-     * Empieza a escribir el WAV en [audioFile] (nombre dentro de la carpeta de audio).
+     * Empieza a escribir el WAV en [audioFile] (nombre dentro de la carpeta de audio) y transcribe
+     * en [language] (BCP-47, p. ej. "es-CO"). Con `language = null` graba sin transcribir.
      * @throws RecorderStartException si no puede empezar.
      */
-    fun start(audioFile: String, listener: VoiceRecorderListener)
+    fun start(audioFile: String, language: String?, listener: VoiceRecorderListener)
 
     /** Cierra el WAV y devuelve la duración real grabada. */
     fun stop(): RecordingResult

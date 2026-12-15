@@ -13,6 +13,8 @@ import com.yeferess.notasvoz.fakes.FakeClock
 import com.yeferess.notasvoz.fakes.FakeMicPermission
 import com.yeferess.notasvoz.fakes.FakeSpeechModelStatus
 import com.yeferess.notasvoz.fakes.FakeVoiceRecorder
+import com.yeferess.notasvoz.settings.SettingsRepository
+import com.yeferess.notasvoz.speech.SpeechLanguageService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -32,7 +34,12 @@ class VmEnv(test: TestScope) {
     val permission = FakeMicPermission()
     val repo = CaptureRepository(db)
     val drafts = DraftRepository(db)
-    val service = CaptureService(repo, recorder, files, clock, scope = scope, io = dispatcher, drafts = drafts)
+    val settings = SettingsRepository(db)
+    val speechLanguage = SpeechLanguageService(speechModel, settings, dispatcher)
+    val service = CaptureService(
+        repo, recorder, files, clock, scope = scope, io = dispatcher, drafts = drafts,
+        language = speechLanguage::current,
+    )
     val maintenance = MaintenanceService(repo, files, clock, activeRecordingId = { service.activeRecording.value?.id })
 
     private var _vm: CaptureViewModel? = null
@@ -43,7 +50,7 @@ class VmEnv(test: TestScope) {
         service = service,
         maintenance = maintenance,
         drafts = drafts,
-        speechModel = speechModel,
+        speechLanguage = speechLanguage,
         player = player,
         files = files,
         permission = permission,
