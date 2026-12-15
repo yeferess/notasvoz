@@ -14,6 +14,12 @@ mismo audio que se graba. Las notas pendientes se muestran en una bandeja (escuc
 descartar con "Deshacer" de 5 s). Un mantenimiento al abrir la app recupera grabaciones
 interrumpidas, purga descartes vencidos y borra el audio de notas procesadas hace ≥ 30 días.
 
+**Ajuste del 2026-12-15, posterior a la implementación**:
+- El reconocedor usa solo español de Latinoamérica: es-CO, es-US, es-MX y es-419, en ese orden.
+  El usuario puede cambiarlo en "Idioma", y la elección se guarda en la tabla `app_setting`, que
+  se crea con la primera migración de la base (FR-030; research R3 y R15).
+- Se adelanta el intérprete de montos de la feature 2, con sus pruebas (FR-031, R16).
+
 ## Technical Context
 
 **Language/Version**: Kotlin 2.5.0 (Kotlin Multiplatform), Compose Multiplatform 1.13.0, AGP 9.3.1,
@@ -50,13 +56,13 @@ nota se pierde ante cierre forzado, falta de red o fallo del reconocedor
 | Principio | Cómo lo cumple este plan | Estado |
 |---|---|---|
 | I. Ninguna nota se pierde | Fila creada al empezar a grabar; WAV vaciado a disco cada ~200 ms; recuperación de `RECORDING` al abrir; descarte diferido con purga persistente (R4, R6, R8) | ✅ |
-| II. Practicidad en la captura | Una sola pantalla que abre directo en captura; sin confirmaciones; la falta del idioma local o del permiso nunca bloquea (R3) | ✅ |
+| II. Practicidad en la captura | Una sola pantalla que abre directo en captura; sin confirmaciones; la falta del idioma local o del permiso nunca bloquea (R3). Elegir idioma es opcional y está fuera del flujo de captura (botón "Idioma") | ✅ |
 | III. Privacidad | Solo reconocedor on-device; la app no declara `INTERNET`; audio en almacenamiento privado; sin telemetría | ✅ |
-| IV. Dinero exacto | No aplica (no hay montos en esta feature) | N/A |
+| IV. Dinero exacto | El intérprete de montos (FR-031) calcula con `Long` en centésimas y devuelve unidades enteras; nunca `Double`/`Float` (R16). No guarda montos ni saldos en esta feature | ✅ |
 | V. IA con contrato | No aplica (sin IA); el modelo deja espacio para que la feature 2 agregue sus columnas por migración | N/A |
 | VI. Arquitectura | Lógica, datos y UI en `shared/commonMain`; voz, audio y archivos detrás de interfaces (`contracts/platform-interfaces.md`). Las integraciones del sistema se exponen como interfaces comunes con una implementación por plataforma en `androidMain`/`iosMain`; `expect`/`actual` se usa donde el compilador lo exige (driver de base de datos). Esta es la forma adoptada de "interfaces expect/actual" | ✅ |
 | VII. Pruebas obligatorias | Cada criterio determinista mapeado a una prueba de `commonTest`; lista de verificación en dispositivo (`quickstart.md`); evals no aplican | ✅ |
-| VIII. Simplicidad | 3 dependencias nuevas justificadas abajo; descartados Koin, navegación, WorkManager, Opus, librería de archivos | ✅ |
+| VIII. Simplicidad | 3 dependencias nuevas justificadas abajo; descartados Koin, navegación, WorkManager, Opus, librería de archivos. El ajuste de idioma y el intérprete de montos no agregan dependencias (R15, R16) | ✅ |
 
 **Justificación de dependencias (Principio VIII)**:
 
@@ -109,7 +115,9 @@ shared/src/
 ├── commonMain/
 │   ├── sqldelight/com/yeferess/notasvoz/db/
 │   │   ├── Capture.sq                         # tabla, índice y consultas
-│   │   └── KeyboardDraft.sq                   # borrador de teclado (FR-028)
+│   │   ├── KeyboardDraft.sq                   # borrador de teclado (FR-028)
+│   │   ├── Settings.sq                        # ajustes clave-valor (FR-030)
+│   │   └── 1.sqm                              # migración 1 → 2: crea app_setting (R15)
 │   ├── composeResources/values/strings.xml    # textos de la UI en español
 │   └── kotlin/com/yeferess/notasvoz/
 │       ├── App.kt                             # raíz Compose (reemplaza la demo)
@@ -123,6 +131,13 @@ shared/src/
 │       │   └── MaintenanceService.kt          # recuperación, purga, limpieza de audio, huérfanos
 │       ├── audio/
 │       │   └── WavHeader.kt                   # cabecera y duración (Kotlin puro)
+│       ├── speech/
+│       │   ├── SpeechLanguages.kt             # orden es-CO/es-US/es-MX/es-419 y regla de elección
+│       │   └── SpeechLanguageService.kt       # consulta, elección guardada, descarga (FR-030)
+│       ├── settings/
+│       │   └── SettingsRepository.kt          # tabla app_setting
+│       ├── money/
+│       │   └── AmountParser.kt                # "120.000", "120 mil", "ciento veinte mil" (FR-031)
 │       ├── platform/                          # VoiceRecorder, SpeechModelStatus, AudioFileStore,
 │       │                                      # AudioPlayer, DatabaseDriverFactory (expect)
 │       └── ui/
@@ -132,19 +147,22 @@ shared/src/
 │           ├── RecordButton.kt                # mantener presionado / cancelar
 │           ├── InboxItem.kt                   # ítem de la bandeja
 │           ├── EditNoteDialog.kt              # edición del texto
+│           ├── LanguagePickerDialog.kt        # elegir el español del reconocedor (FR-030)
 │           └── DateLabels.kt                  # "hoy 10:42" / "12 dic 18:05"
 ├── commonTest/kotlin/com/yeferess/notasvoz/
 │   ├── fakes/                                 # FakeClock, FakeVoiceRecorder, FakeAudioFileStore...
 │   ├── TestDriver.kt                          # expect fun createTestDriver()
 │   ├── capture/                               # pruebas de servicio, reglas, mantenimiento
 │   ├── audio/WavHeaderTest.kt
+│   ├── speech/                                # elección de idioma y servicio (FR-030)
+│   ├── settings/SettingsRepositoryTest.kt
+│   ├── money/AmountParserTest.kt              # FR-031
 │   └── ui/CaptureViewModelTest.kt
 ├── androidMain/kotlin/com/yeferess/notasvoz/platform/
 │   ├── AndroidVoiceRecorder.kt                # AudioRecord + WAV + SpeechRecognizer on-device
-│   ├── AndroidSpeechModelStatus.kt
+│   ├── AndroidSpeechModelStatus.kt            # checkRecognitionSupport / triggerModelDownload
 │   ├── AndroidAudioFileStore.kt
 │   ├── AndroidAudioPlayer.kt                  # MediaPlayer
-│   ├── PlaceholderPlatform.kt                 # temporal hasta US1/US3 (se borra en T068)
 │   └── DatabaseDriverFactory.android.kt
 ├── androidHostTest/kotlin/.../TestDriver.jvm.kt   # sqlite-driver en memoria
 ├── iosMain/kotlin/com/yeferess/notasvoz/platform/ # implementaciones mínimas (feature 6)

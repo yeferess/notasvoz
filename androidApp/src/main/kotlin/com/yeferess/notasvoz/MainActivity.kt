@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
             val speechModel = AndroidSpeechModelStatus(ctx)
             AppContainer(
                 driverFactory = DatabaseDriverFactory(ctx),
-                recorder = AndroidVoiceRecorder(ctx, files) { speechModel.language },
+                recorder = AndroidVoiceRecorder(ctx, files),
                 speechModel = speechModel,
                 files = files,
                 player = AndroidAudioPlayer(files),

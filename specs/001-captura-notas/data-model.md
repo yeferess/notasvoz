@@ -33,6 +33,22 @@ marcas de tiempo como `kotlin.time.Instant`.
 Guardar una nota de teclado = una transacción: `INSERT` en `capture` + `text = ''` en
 `keyboard_draft` (FR-028, `research.md` R13).
 
+## Entidad `app_setting` (tabla SQLite, clave-valor)
+
+Creada por la migración `1.sqm` (versión 1 → 2, `research.md` R15).
+
+| Columna | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `key` | TEXT PK | no | Nombre del ajuste |
+| `value` | TEXT | no | Valor; borrar la fila = valor por defecto |
+
+Claves en uso (FR-030, `research.md` R3):
+
+| Clave | Valores | Significado |
+|---|---|---|
+| `speech_language` | `es-CO`, `es-US`, `es-MX`, `es-419`; sin fila = Automático | Idioma elegido por el usuario. Un valor fuera de la lista se ignora |
+| `speech_language_last` | Los mismos cuatro; sin fila = ninguno | Último idioma usado, para la primera grabación antes de que responda el teléfono. No se muestra al usuario |
+
 ## Reglas de validación
 
 | Regla | Origen |
@@ -88,3 +104,10 @@ curso), `DISCARDED` (dentro del plazo de deshacer) y `PROCESSED` no aparecen.
   almacenamiento y no es visible para otras apps (Principio III).
 - Formato: WAV PCM 16 kHz, mono, 16 bit (ver `research.md` R4). Cabecera de 44 bytes.
 - Un archivo de audio sin fila que lo referencie (huérfano) se borra en el mantenimiento.
+
+## Montos (sin tabla en esta feature)
+
+`AmountParser.parse(texto): Long?` devuelve unidades enteras de la moneda (pesos), calculadas con
+`Long` en centésimas; nunca `Double`/`Float` (Principio IV, FR-031, `research.md` R16). La feature 2
+define dónde y cómo se guardan los montos.
+

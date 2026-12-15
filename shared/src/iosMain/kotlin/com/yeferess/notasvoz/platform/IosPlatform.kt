@@ -8,15 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 
 class IosVoiceRecorder : VoiceRecorder {
     override val isAvailable = false
-    override fun start(audioFile: String, listener: VoiceRecorderListener) =
+    override fun start(audioFile: String, language: String?, listener: VoiceRecorderListener) =
         throw RecorderStartException.MicrophoneUnavailable()
     override fun stop() = RecordingResult(0)
     override fun cancel() {}
 }
 
 class IosSpeechModelStatus : SpeechModelStatus {
-    override suspend fun check() = SpeechModelState.UNSUPPORTED
-    override fun requestDownload() {}
+    override suspend fun availability(languages: List<String>) =
+        languages.associateWith { com.yeferess.notasvoz.speech.LanguageAvailability.UNSUPPORTED }
+    override fun requestDownload(language: String) {}
 }
 
 /** Sin grabación en iOS todavía, nunca hay archivos de audio. */

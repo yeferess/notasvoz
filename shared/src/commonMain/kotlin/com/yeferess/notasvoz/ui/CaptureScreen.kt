@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +30,7 @@ import notasvoz.shared.generated.resources.hold_to_record
 import notasvoz.shared.generated.resources.inbox_empty
 import notasvoz.shared.generated.resources.inbox_title
 import notasvoz.shared.generated.resources.inbox_title_count
+import notasvoz.shared.generated.resources.language_button
 import notasvoz.shared.generated.resources.mic_permission_needed
 import notasvoz.shared.generated.resources.mic_unavailable
 import notasvoz.shared.generated.resources.speech_model_missing
@@ -38,12 +41,18 @@ import org.jetbrains.compose.resources.stringResource
 fun CaptureScreen(viewModel: CaptureViewModel, voiceAvailable: Boolean) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        Text(
-            text = if (state.inbox.isEmpty()) stringResource(Res.string.inbox_title)
-            else stringResource(Res.string.inbox_title_count, state.inbox.size),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(16.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (state.inbox.isEmpty()) stringResource(Res.string.inbox_title)
+                else stringResource(Res.string.inbox_title_count, state.inbox.size),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = viewModel::onOpenLanguagePicker) { Text(stringResource(Res.string.language_button)) }
+        }
         state.banner?.let { banner ->
             BannerRow(
                 text = stringResource(
@@ -105,5 +114,8 @@ fun CaptureScreen(viewModel: CaptureViewModel, voiceAvailable: Boolean) {
     }
     state.editing?.let { editing ->
         EditNoteDialog(editing, onConfirm = viewModel::onConfirmEdit, onDismiss = viewModel::onCancelEdit)
+    }
+    state.languagePicker?.let { picker ->
+        LanguagePickerDialog(picker, onSelect = viewModel::onSelectLanguage, onDismiss = viewModel::onCloseLanguagePicker)
     }
 }

@@ -76,6 +76,8 @@ class CaptureService(
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
     private val drafts: DraftRepository,
+    /** Idioma del reconocedor para cada grabación nueva (FR-030); `null` = sin transcribir. */
+    private val language: () -> String? = { null },
 ) {
     private val mutex = Mutex()
 
@@ -155,7 +157,7 @@ class CaptureService(
         repo.setAudioFile(id, file)
         val session = TranscriptSession(id)
         try {
-            recorder.start(file, Listener(session))
+            recorder.start(file, language(), Listener(session))
         } catch (e: RecorderStartException) {
             repo.delete(id)
             files.delete(file)

@@ -5,7 +5,7 @@ import com.yeferess.notasvoz.capture.model.CaptureStatus
 import com.yeferess.notasvoz.platform.InterruptionCause
 import com.yeferess.notasvoz.platform.PlayerState
 import com.yeferess.notasvoz.platform.RecorderStartException
-import com.yeferess.notasvoz.platform.SpeechModelState
+import com.yeferess.notasvoz.speech.LanguageAvailability
 import com.yeferess.notasvoz.platform.TranscriptionIssue
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -132,7 +132,7 @@ class CaptureViewModelVoiceTest {
     @Test
     fun idioma_local_faltante_avisa_sin_bloquear_la_grabacion() = runTest {
         val env = VmEnv(this)
-        env.speechModel.state = SpeechModelState.DOWNLOADABLE
+        env.speechModel.availability = mapOf("es-US" to LanguageAvailability.DOWNLOADABLE)
         env.vm // se crea y revisa el idioma
         assertEquals(Banner.SpeechModelMissing, env.state.banner)
 
@@ -142,7 +142,7 @@ class CaptureViewModelVoiceTest {
         assertEquals(1, env.state.inbox.size)
 
         env.vm.onDownloadSpeechModel()
-        assertEquals(1, env.speechModel.downloadRequests)
+        assertEquals(listOf("es-US"), env.speechModel.downloadRequests)
         assertNull(env.state.banner)
     }
 

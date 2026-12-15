@@ -21,9 +21,11 @@ import com.yeferess.notasvoz.platform.AudioPlayer
 import com.yeferess.notasvoz.platform.InterruptionCause
 import com.yeferess.notasvoz.platform.MicPermission
 import com.yeferess.notasvoz.platform.PlayerState
-import com.yeferess.notasvoz.platform.SpeechModelState
-import com.yeferess.notasvoz.platform.SpeechModelStatus
 import com.yeferess.notasvoz.platform.TranscriptionIssue
+import com.yeferess.notasvoz.speech.LanguageAvailability
+import com.yeferess.notasvoz.speech.SpeechLanguageService
+import com.yeferess.notasvoz.speech.SpeechLanguageState
+import com.yeferess.notasvoz.speech.SpeechLanguages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,6 +55,8 @@ data class CaptureUiState(
     /** Nota abierta para editar (FR-019). */
     val editing: EditUi? = null,
     val player: PlayerState = PlayerState.Idle,
+    /** Selector de idioma del reconocedor abierto (FR-030); `null` = cerrado. */
+    val languagePicker: LanguagePickerUi? = null,
 ) {
     val canSave: Boolean get() = draft.isNotBlank()
 }
@@ -68,6 +72,17 @@ data class InboxItem(
 )
 
 data class UndoUi(val id: Long)
+
+/** [selected] `null` = automático; [inUse] es el idioma que usará la próxima grabación. */
+data class LanguagePickerUi(
+    val selected: String?,
+    val inUse: String?,
+    val options: List<LanguageOptionUi>,
+)
+
+data class LanguageOptionUi(val code: String, val availability: LanguageAvailability) {
+    val selectable: Boolean get() = availability != LanguageAvailability.UNSUPPORTED
+}
 
 /** [maxChars] = 1000 en notas de teclado; `null` (sin límite) en notas de voz (FR-012). */
 data class EditUi(val id: Long, val text: String, val maxChars: Int?)
@@ -87,7 +102,7 @@ class CaptureViewModel(
     private val service: CaptureService,
     private val maintenance: MaintenanceService,
     private val drafts: DraftRepository,
-    private val speechModel: SpeechModelStatus,
+    private val speechLanguage: SpeechLanguageService,
     private val player: AudioPlayer,
     private val files: AudioFileStore,
     private val permission: MicPermission,
@@ -150,9 +165,10 @@ class CaptureViewModel(
 
         service.events.onEach(::onServiceEvent).launchIn(scope)
 
-        scope.launch {
-            if (speechModel.check() == SpeechModelState.DOWNLOADABLE) showBanner(Banner.SpeechModelMissing)
-        }
+        speechLanguage.state
+            .onEach { s -> _state.update { if (it.languagePicker == null) it else it.copy(languagePicker = picker(s)) } }
+            .launchIn(scope)
+        scope.launch { refreshLanguage() }
         scope.launch { withContext(ioContext) { maintenance.run() } }
     }
 
@@ -243,7 +259,44 @@ class CaptureViewModel(
         scope.launch {
             if (service.activeRecording.value == null) withContext(ioContext) { maintenance.run() }
         }
+        // El idioma pudo terminar de descargarse mientras la app estaba en segundo plano.
+        scope.launch { refreshLanguage() }
     }
+
+    // ------------------------------------------------------------ idioma (FR-030)
+
+    fun onOpenLanguagePicker() {
+        _state.update { it.copy(languagePicker = picker(speechLanguage.state.value)) }
+        scope.launch { speechLanguage.refresh() }
+    }
+
+    fun onCloseLanguagePicker() = _state.update { it.copy(languagePicker = null) }
+
+    /** [code] `null` = automático. Si el idioma no está instalado, se pide la descarga. */
+    fun onSelectLanguage(code: String?) {
+        scope.launch {
+            speechLanguage.select(code)
+            _state.update { it.copy(languagePicker = null) }
+            clearBanner(Banner.SpeechModelMissing)
+        }
+    }
+
+    private suspend fun refreshLanguage() {
+        speechLanguage.refresh()
+        if (speechLanguage.state.value.inUseAvailability == LanguageAvailability.DOWNLOADABLE) {
+            showBanner(Banner.SpeechModelMissing)
+        } else {
+            clearBanner(Banner.SpeechModelMissing)
+        }
+    }
+
+    private fun picker(s: SpeechLanguageState) = LanguagePickerUi(
+        selected = s.manual,
+        inUse = s.inUse,
+        options = SpeechLanguages.PREFERENCE.map {
+            LanguageOptionUi(it, s.availability[it] ?: LanguageAvailability.UNSUPPORTED)
+        },
+    )
 
     // ------------------------------------------------------------ teclado
 
@@ -342,7 +395,7 @@ class CaptureViewModel(
     // ------------------------------------------------------------ avisos
 
     fun onDownloadSpeechModel() {
-        speechModel.requestDownload()
+        speechLanguage.downloadCurrent()
         clearBanner(Banner.SpeechModelMissing)
     }
 

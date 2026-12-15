@@ -48,6 +48,19 @@ Revisión con la checklist `checklists/confiabilidad.md` (CHK001–CHK034).
   FR-002, FR-004, FR-005, FR-008, FR-015, FR-018, FR-020, FR-023, FR-025–FR-029, SC-002–SC-005 y
   Assumptions).
 
+### Session 2026-12-15 (ajuste posterior a la implementación)
+
+Pedido del usuario tras verificar la feature en el teléfono, donde el reconocedor usaba `es-ES`.
+
+- Q: ¿Qué español usa el reconocedor? → A: Solo español de Latinoamérica, en este orden: es-CO,
+  es-US, es-MX, es-419. Se usa el primero instalado sin conexión; si ninguno lo está, el primero
+  que el teléfono pueda descargar, y se ofrece descargarlo. Nunca es-ES (FR-030).
+- Q: ¿Se puede cambiar? → A: Sí. El idioma elegido se guarda en ajustes; "Automático" vuelve al
+  orden anterior (FR-030).
+- Q: ¿Qué formatos de monto se deben entender? → A: "120.000", "120,000", "120 mil" y "ciento
+  veinte mil" valen 120000. Se adelanta el intérprete de montos de la feature 2, con sus pruebas
+  (FR-031); en esta feature no se muestra en la interfaz.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Grabar una nota de voz sin perderla (Priority: P1)
@@ -95,6 +108,11 @@ el botón, volver a abrirla y comprobar que la nota está en la bandeja con su a
    **When** el usuario abre la bandeja,
    **Then** la nota aparece como cualquier otra, sin aviso especial, con la fecha y hora en que
    empezó a grabarse.
+9. **Given** un teléfono con es-ES instalado y es-US disponible para descargar,
+   **When** el usuario abre la app,
+   **Then** no se usa es-ES: se ofrece descargar es-US y, una vez instalado, las notas se
+   transcriben en es-US. Si el usuario elige otro de los idiomas de FR-030 en "Idioma", la
+   siguiente grabación lo usa y la elección se conserva al reabrir la app.
 
 ---
 
@@ -219,6 +237,10 @@ en las primeras semanas.
 - **Editar una nota hasta dejarla vacía**: no se permite confirmar un texto vacío en una nota de
   teclado; en una nota de voz, un texto vacío la deja "sin transcripción".
 - **Muchas notas en la bandeja** (cientos): la bandeja sigue abriendo y desplazándose con fluidez.
+- **Idioma descargándose**: mientras el español elegido se descarga, las notas se guardan igual;
+  pueden quedar "sin transcripción" hasta que termine (FR-004, FR-030).
+- **El teléfono solo tiene es-ES**: no se usa; se ofrece descargar el primero de FR-030 que el
+  teléfono admita, o las notas quedan "sin transcripción" si no admite ninguno.
 
 ## Requirements *(mandatory)*
 
@@ -233,8 +255,8 @@ en las primeras semanas.
   disponible) en el almacenamiento local del teléfono antes de cualquier otro procesamiento. Entre
   soltar el botón y que la nota quede guardada y visible en la bandeja DEBE pasar menos de
   1 segundo; la llegada de la transcripción final no cuenta en ese tiempo.
-- **FR-003**: El sistema DEBE transcribir la voz en el propio dispositivo, en español, sin requerir
-  conexión a internet.
+- **FR-003**: El sistema DEBE transcribir la voz en el propio dispositivo, en español de
+  Latinoamérica (FR-030), sin requerir conexión a internet.
 - **FR-004**: El sistema DEBE guardar la nota con su audio aunque la transcripción falle. Si llegó
   algún texto parcial, la nota conserva el último recibido; si no llegó ningún texto (fallo del
   reconocedor, silencio, idioma sin conexión no instalado o teléfono sin reconocedor local), la
@@ -318,6 +340,20 @@ en las primeras semanas.
   El borrador no es una nota: no aparece en la bandeja hasta que el usuario pulsa "Guardar".
 - **FR-029**: Si el usuario edita el texto de una nota de voz, el texto que el reconocimiento
   entregue después NO DEBE reemplazar esa edición.
+- **FR-030**: El reconocedor DEBE usar español de Latinoamérica, con este orden de preferencia:
+  es-CO, es-US, es-MX, es-419. En modo "Automático" el sistema DEBE usar el primero de la lista
+  instalado sin conexión; si ninguno está instalado, el que se esté descargando, y si no, el primero
+  descargable, ofreciendo descargarlo sin bloquear la grabación (FR-004). NUNCA DEBE usar es-ES ni
+  otro idioma fuera de la lista; si el teléfono no admite ninguno, las notas de voz se guardan con
+  audio y "sin transcripción". El usuario DEBE poder elegir uno de los cuatro (los que su teléfono
+  no admite se ven deshabilitados) o volver a "Automático"; la elección se guarda en ajustes,
+  sobrevive al cierre de la app y aplica desde la siguiente grabación. Elegir un idioma no
+  instalado pide su descarga.
+- **FR-031**: El sistema DEBE interpretar montos en español como un número entero de unidades de la
+  moneda: "120.000", "120,000", "120 mil" y "ciento veinte mil" valen 120000. También cifras sin
+  separador, "$" y "pesos", y decimales solo antes de "mil"/"millones" ("1,5 millones" = 1500000).
+  Lo que no sea un monto entero positivo ("12,50", "hola", "0") no es un monto. En esta feature el
+  intérprete no se muestra en la interfaz; lo usará la feature 2.
 
 ### Key Entities
 
@@ -332,6 +368,8 @@ en las primeras semanas.
   el estado de la nota (FR-022 a FR-024); los archivos sin nota se borran (FR-027).
 - **Borrador de teclado**: texto escrito y aún no guardado. Hay uno solo; se conserva entre
   aperturas de la app (FR-028) y se vacía al guardar la nota.
+- **Ajustes**: preferencias del usuario guardadas en el teléfono. Hoy solo el idioma del
+  reconocedor ("Automático" o uno de los cuatro de FR-030).
 
 ## Success Criteria *(mandatory)*
 
@@ -364,8 +402,11 @@ en las primeras semanas.
   de lo que se dijo. Los evals de IA (feature 2) se arman con frases preparadas para ese fin.
 - "La transcripción se conserva siempre" aplica a las notas que el usuario no descartó; descartar
   es la única vía para borrar una nota y no hay papelera.
-- La transcripción usa el reconocedor de voz del sistema en español (es-CO); su calidad depende del
-  dispositivo y no es criterio de aceptación de esta feature.
+- La transcripción usa el reconocedor de voz del sistema en español de Latinoamérica (FR-030); su
+  calidad depende del dispositivo y no es criterio de aceptación de esta feature. Qué variantes
+  ofrece cada teléfono depende del fabricante: el Redmi 15 de desarrollo solo ofrece es-US.
+- Los montos se expresan en unidades enteras de la moneda única (pesos colombianos, sin
+  centavos). La conversión a la unidad mínima configurada y la moneda se definen en la feature 2.
 - Riesgo para el plan: en muchos Android el reconocedor envía el audio a la nube por defecto. El
   plan debe garantizar FR-003 (y el Principio III): usar solo reconocimiento en el dispositivo,
   verificar que el paquete de español sin conexión esté instalado y ofrecer descargarlo si falta.

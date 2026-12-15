@@ -29,4 +29,18 @@
     <string name="mic_unavailable">El micrófono está ocupado. Puedes escribir la nota.</string>
     <string name="storage_full">No hay espacio para guardar la nota.</string>
     <string name="dismiss">Cerrar</string>
+    <string name="language_button">Idioma</string>
+    <string name="language_title">Idioma de la voz</string>
+    <string name="language_auto">Automático</string>
+    <string name="language_auto_detail">Usa el primero disponible: Colombia, Estados Unidos, México, Latinoamérica</string>
+    <string name="language_in_use">En uso: %1$s</string>
+    <string name="language_none">ninguno (las notas se guardan sin transcripción)</string>
+    <string name="lang_es_co">Español (Colombia)</string>
+    <string name="lang_es_us">Español (Estados Unidos)</string>
+    <string name="lang_es_mx">Español (México)</string>
+    <string name="lang_es_419">Español (Latinoamérica)</string>
+    <string name="availability_installed">Instalado</string>
+    <string name="availability_downloading">Descargando…</string>
+    <string name="availability_downloadable">Se descarga al elegirlo</string>
+    <string name="availability_unsupported">No disponible en este teléfono</string>
 </resources>

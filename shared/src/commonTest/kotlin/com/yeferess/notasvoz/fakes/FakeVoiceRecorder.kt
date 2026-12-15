@@ -22,14 +22,19 @@ class FakeVoiceRecorder(private val store: FakeAudioFileStore) : VoiceRecorder {
         private set
     var startCount = 0
         private set
+
+    /** Idioma recibido en el último [start]. */
+    var lastLanguage: String? = null
+        private set
     var cancelCount = 0
         private set
 
     val isRecording get() = currentFile != null
 
-    override fun start(audioFile: String, listener: VoiceRecorderListener) {
+    override fun start(audioFile: String, language: String?, listener: VoiceRecorderListener) {
         startError?.let { throw it }
         startCount++
+        lastLanguage = language
         currentFile = audioFile
         this.listener = listener
         store.files[audioFile] = WavHeader.provisional()
