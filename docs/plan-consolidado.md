@@ -82,9 +82,11 @@ Un solo flujo para voz y teclado:
 2. **Guardado local al instante:** audio + transcripción del sistema (o texto) en la tabla `captura`.
 3. ¿Hay red?
    - No → queda "pendiente de procesar" en la bandeja; se reintenta al volver la red.
-   - Sí → se interpreta con IA (proxy + Gemini) → JSON + confianza.
+   - Sí → se interpreta con IA a través del Worker de Cloudflare, que envía la nota al proveedor
+     configurado (Anthropic o OpenAI, ver 5.2) → JSON + confianza.
 4. ¿Confianza ≥ 0,85 y `faltantes` vacío?
-   - Sí → se registra al instante + notificación con **Deshacer** y **Editar**.
+   - Sí → se registra al instante + notificación con **Deshacer** y **Editar**. En la feature 2b
+     se guarda la interpretación junto a la nota; el movimiento se crea desde la feature 3.
    - No → bandeja "por revisar"; el usuario completa o corrige.
 5. Si la pantalla sigue abierta, aparece la tarjeta de confirmación de inmediato.
 
@@ -265,8 +267,9 @@ Bloques del dashboard:
 | # | Feature | Entrega verificable |
 | --- | --- | --- |
 | 1 | Núcleo y captura (Android) | SQLDelight, grabación + transcripción del sistema, nota por teclado, bandeja, política de audio. Ninguna nota se pierde aunque se cierre la app. |
-| 2 | Interpretación con IA | Proxy en Cloudflare Worker con adaptadores Claude y OpenAI, contrato JSON validado, cola en segundo plano, autoguardado ≥ 0,85, tarjeta de confirmación, notificación con Deshacer/Editar, evals comparando ambos proveedores. |
-| 3 | Finanzas y dashboard | Moneda única, cuentas, movimientos, transferencias, ajustes, categorías (propuestas por IA), presupuestos, colores, selector de periodo. |
+| 2a | IA: contrato, proxy y evals | Worker de Cloudflare que cambia de proveedor (Anthropic / OpenAI) por configuración, contrato JSON validado, límite de uso, evals con ~50 frases reales comparando ambos proveedores y umbral mínimo de aciertos. No toca la app. |
+| 2b | IA: integración en la app | Cola en segundo plano con reintento al volver la red, la interpretación se guarda junto a la nota (la IA solo interpreta; no crea movimientos), "por revisar" si confianza < 0,85 o hay faltantes, tarjeta de confirmación, notificación con Deshacer/Editar. |
+| 3 | Finanzas y dashboard | Convierte las interpretaciones de 2b en movimientos. Moneda única, cuentas, movimientos, transferencias, ajustes, categorías (propuestas por IA), presupuestos, colores, selector de periodo. |
 | 4 | Recordatorios y calendario | Fechas, hora por defecto, alarmas, RRULE, escritura en el calendario, gastos recurrentes. |
 | 5 | Acceso rápido Android | Mosaico, notificación persistente, widget, shortcuts, grabación sobre pantalla bloqueada, burbuja flotante (+ prototipo con apps bancarias). |
 | 6 | iOS | Piezas nativas en Swift (Control, widget, App Intents, EventKit) sobre el mismo núcleo. |
