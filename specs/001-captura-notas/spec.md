@@ -34,6 +34,20 @@ finanzas, recordatorios y accesos rápidos."
 - Q: ¿Cuánto dura como mínimo una pulsación de grabar para guardarse como nota? → A: 0,5 segundos.
 - Q: ¿Cuántos caracteres puede tener como máximo una nota escrita por teclado? → A: 1000.
 
+### Session 2026-12-15
+
+Revisión con la checklist `checklists/confiabilidad.md` (CHK001–CHK034).
+
+- Q: ¿Qué pasa con un texto escrito pero no guardado si la app se cierra? → A: Se conserva como
+  borrador y reaparece en el campo al reabrir; solo se vuelve nota al pulsar "Guardar".
+- Q: Si hubo texto parcial pero el reconocimiento falló antes del resultado final, ¿qué texto
+  queda? → A: El último texto parcial; "sin transcripción" solo si no llegó ningún texto.
+- Q: ¿Se avisa que una nota fue recuperada de una grabación interrumpida? → A: No; aparece en la
+  bandeja como cualquier otra, en su lugar por fecha.
+- Los demás puntos de la checklist se cerraron con las propuestas aprobadas por el usuario (ver
+  FR-002, FR-004, FR-005, FR-008, FR-015, FR-018, FR-020, FR-023, FR-025–FR-029, SC-002–SC-005 y
+  Assumptions).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Grabar una nota de voz sin perderla (Priority: P1)
@@ -56,12 +70,14 @@ el botón, volver a abrirla y comprobar que la nota está en la bandeja con su a
    **Then** la nota queda guardada con su audio y su transcripción, y aparece de primera en la
    bandeja.
 2. **Given** el usuario acaba de soltar el botón de grabar,
-   **When** la app se cierra a la fuerza antes de 1 segundo,
+   **When** la app se cierra a la fuerza en cualquier momento después de soltar, incluso de
+   inmediato,
    **Then** al reabrir la app la nota está en la bandeja con su audio reproducible.
 3. **Given** el teléfono sin conexión a internet,
    **When** el usuario graba una nota,
    **Then** la nota se guarda igual que con conexión y aparece en la bandeja.
-4. **Given** el reconocimiento de voz falla o no produce texto,
+4. **Given** el reconocimiento de voz no produce ningún texto (falla, silencio, ruido o idioma sin
+   conexión no instalado),
    **When** el usuario suelta el botón,
    **Then** la nota se guarda con su audio, aparece en la bandeja marcada "sin transcripción" y el
    usuario puede escribirle el texto a mano.
@@ -72,6 +88,13 @@ el botón, volver a abrirla y comprobar que la nota está en la bandeja con su a
 6. **Given** el usuario está grabando,
    **When** desliza el dedo fuera del botón hacia la zona "cancelar" y suelta,
    **Then** la grabación se descarta y no se guarda ninguna nota.
+7. **Given** el usuario lleva más de 0,5 segundos grabando,
+   **When** la app se cierra a la fuerza o el teléfono se apaga antes de soltar el botón,
+   **Then** al reabrir la app la nota está en la bandeja con el audio grabado hasta ese momento.
+8. **Given** una nota recuperada de una grabación interrumpida,
+   **When** el usuario abre la bandeja,
+   **Then** la nota aparece como cualquier otra, sin aviso especial, con la fecha y hora en que
+   empezó a grabarse.
 
 ---
 
@@ -99,6 +122,9 @@ reabrir que la nota está en la bandeja con el texto exacto.
    **When** el usuario abre la pantalla de captura,
    **Then** puede escribir y guardar notas por teclado sin ningún paso adicional, y el botón de
    grabar explica cómo conceder el permiso.
+4. **Given** el usuario escribió un texto en el campo pero no pulsó "Guardar",
+   **When** la app se cierra (incluso a la fuerza) y se vuelve a abrir,
+   **Then** el texto reaparece en el campo como borrador y no se creó ninguna nota.
 
 ---
 
@@ -133,6 +159,10 @@ orden, reproducir un audio, editar una transcripción y descartar una nota.
 5. **Given** la bandeja sin notas,
    **When** el usuario la abre,
    **Then** ve un mensaje que indica que no hay notas pendientes.
+6. **Given** una nota de voz cuyo archivo de audio falta o está dañado,
+   **When** el usuario la ve en la bandeja o intenta escucharla,
+   **Then** la nota sigue en la bandeja con su texto y muestra "Audio no disponible" en lugar de
+   "Escuchar original"; la nota no se borra.
 
 ---
 
@@ -160,23 +190,29 @@ en las primeras semanas.
    **When** se ejecuta la limpieza,
    **Then** su audio se borra, su transcripción se conserva y la opción "Escuchar original" ya no
    aparece.
-4. **Given** una nota descartada y ya pasado el plazo de "Deshacer",
+4. **Given** una nota procesada hace exactamente 30 días (30 × 24 horas),
    **When** se ejecuta la limpieza,
-   **Then** la nota se borra por completo (texto y audio) y no puede recuperarse.
+   **Then** su audio se borra y su transcripción se conserva.
+5. **Given** una nota descartada y ya pasado el plazo de "Deshacer",
+   **When** se ejecuta la limpieza,
+   **Then** la nota se borra por completo: no queda en el teléfono ni la nota ni su archivo de
+   audio, y no puede recuperarse.
+6. **Given** el usuario descartó una nota y la app se cerró antes de que vencieran los 5 segundos
+   de "Deshacer",
+   **When** el usuario vuelve a abrir la app,
+   **Then** el descarte es definitivo: la nota no vuelve a la bandeja y se borra por completo.
 
 ---
 
 ### Edge Cases
 
-- **Cierre durante la grabación** (llamada entrante, batería agotada, la app pasa a segundo plano):
-  se guarda la nota con el audio grabado hasta ese momento si dura al menos 0,5 segundos.
+- **Interrupción durante la grabación**: ver FR-008.
 - **Grabación muy larga**: al minuto la grabación se detiene sola y la nota se guarda como si el
   usuario hubiera soltado el botón.
-- **Transcripción que llega tarde**: si el reconocimiento entrega el texto después de soltar el
-  botón, la nota ya está guardada con su audio y el texto se agrega cuando llega; si la app se
-  cierra antes, la nota queda "sin transcripción".
-- **Almacenamiento lleno**: la app avisa que no pudo guardar la nota nueva; las notas anteriores no
-  se ven afectadas.
+- **Transcripción que llega tarde**: ver FR-004 y FR-029.
+- **Almacenamiento lleno**: ver FR-015 y FR-008.
+- **Audio faltante o dañado**: la nota se conserva con su texto y muestra "Audio no disponible".
+- **Grabar mientras suena un audio**: empezar a grabar detiene la reproducción.
 - **Micrófono ocupado por otra app**: la app avisa que no puede grabar y ofrece escribir la nota.
 - **Texto muy largo por teclado**: se acepta hasta 1000 caracteres; el campo no permite escribir
   más.
@@ -194,21 +230,30 @@ en las primeras semanas.
   mantiene presionado y termina al soltarlo. Es el único gesto de grabación: no existe modo de
   "tocar para empezar, tocar para terminar".
 - **FR-002**: Al soltar el botón, el sistema DEBE persistir la nota (audio + transcripción
-  disponible) en el almacenamiento local del teléfono antes de cualquier otro procesamiento y en
-  menos de 1 segundo.
+  disponible) en el almacenamiento local del teléfono antes de cualquier otro procesamiento. Entre
+  soltar el botón y que la nota quede guardada y visible en la bandeja DEBE pasar menos de
+  1 segundo; la llegada de la transcripción final no cuenta en ese tiempo.
 - **FR-003**: El sistema DEBE transcribir la voz en el propio dispositivo, en español, sin requerir
   conexión a internet.
-- **FR-004**: Si la transcripción falla o está vacía, el sistema DEBE guardar igualmente la nota con
-  su audio y marcarla "sin transcripción". El sistema NO reintenta transcribir desde el audio
-  guardado; el usuario puede escribir el texto a mano (FR-019).
-- **FR-005**: Pulsaciones de menos de 0,5 segundos NO DEBEN crear nota; el sistema DEBE mostrar una
-  indicación de cómo grabar.
+- **FR-004**: El sistema DEBE guardar la nota con su audio aunque la transcripción falle. Si llegó
+  algún texto parcial, la nota conserva el último recibido; si no llegó ningún texto (fallo del
+  reconocedor, silencio, idioma sin conexión no instalado o teléfono sin reconocedor local), la
+  nota queda marcada "sin transcripción". El sistema NO reintenta transcribir desde el audio
+  guardado; el usuario puede escribir el texto a mano (FR-019). Si falta el idioma sin conexión,
+  el sistema DEBE ofrecer descargarlo sin bloquear la grabación.
+- **FR-005**: Grabaciones cuyo audio dure menos de 0,5 segundos NO DEBEN crear nota; el sistema
+  DEBE mostrar una indicación de cómo grabar.
 - **FR-006**: El usuario DEBE poder cancelar una grabación en curso deslizando fuera del botón
   hacia la zona "cancelar"; una grabación cancelada no se guarda.
 - **FR-007**: El sistema DEBE detener la grabación automáticamente al minuto (60 segundos) y guardar la
   nota, aunque el usuario siga presionando el botón.
-- **FR-008**: Si la grabación se interrumpe (llamada, app en segundo plano, cierre), el sistema
-  DEBE guardar lo grabado hasta ese momento cuando dure al menos 0,5 segundos.
+- **FR-008**: Si la grabación se interrumpe, el sistema DEBE guardar lo grabado hasta ese momento
+  cuando dure al menos 0,5 segundos. Cuentan como interrupción: llamada entrante, la app pasa a
+  segundo plano, pérdida del audio a favor de otra app, micrófono tomado por otra app, permiso de
+  micrófono revocado, almacenamiento lleno, cierre forzado, batería agotada y apagado o reinicio
+  del teléfono. Si el proceso de la app murió, la nota DEBE recuperarse al reabrir la app, con la
+  fecha y hora en que empezó a grabarse. Ante un corte abrupto se puede perder como máximo el
+  último medio segundo de audio.
 - **FR-009**: La primera vez que el usuario intenta grabar, el sistema DEBE pedir el permiso de
   micrófono; si se niega, el botón de grabar DEBE explicar cómo concederlo y la captura por teclado
   DEBE seguir disponible.
@@ -228,7 +273,8 @@ en las primeras semanas.
   al reinicio del teléfono y a la falta de conexión.
 - **FR-014**: La captura NO DEBE requerir conexión a internet ni pasos de confirmación.
 - **FR-015**: Si no hay espacio para guardar, el sistema DEBE avisar al usuario sin afectar las
-  notas ya guardadas.
+  notas ya guardadas; si ocurre durante una grabación, aplica FR-008. Es la única excepción
+  aceptada al Principio I: lo que no cabe físicamente en el teléfono no se puede guardar.
 
 **Bandeja de entrada**
 
@@ -236,12 +282,16 @@ en las primeras semanas.
   más reciente a la más antigua.
 - **FR-017**: Cada nota en la bandeja DEBE mostrar fecha y hora de captura, origen (voz o teclado),
   su texto (o la marca "sin transcripción") y la opción "Escuchar original" si tiene audio
-  conservado.
-- **FR-018**: El usuario DEBE poder reproducir y pausar el audio original de una nota.
+  conservado. Si el archivo de audio falta o está dañado, DEBE mostrar "Audio no disponible" y la
+  nota NO DEBE borrarse por ese motivo.
+- **FR-018**: El usuario DEBE poder reproducir y pausar el audio original de una nota. Empezar a
+  grabar o descartar la nota que suena DEBE detener la reproducción; editar el texto no la
+  detiene.
 - **FR-019**: El usuario DEBE poder editar el texto de una nota en la bandeja; el texto editado
   reemplaza al anterior y el audio se mantiene.
 - **FR-020**: El usuario DEBE poder descartar una nota; la nota sale de la bandeja y el sistema
-  DEBE ofrecer "Deshacer" durante 5 segundos.
+  DEBE ofrecer "Deshacer" durante 5 segundos. Si la app se cierra dentro de ese plazo, el descarte
+  es definitivo y la nota se borra al reabrir la app.
 - **FR-021**: Con la bandeja vacía, el sistema DEBE mostrar un mensaje de "no hay notas
   pendientes".
 
@@ -249,25 +299,39 @@ en las primeras semanas.
 
 - **FR-022**: El sistema DEBE conservar el audio de una nota mientras esté en la bandeja, sin
   límite de tiempo.
-- **FR-023**: El sistema DEBE borrar el audio de una nota 30 días después de marcada como
-  procesada.
+- **FR-023**: El sistema DEBE borrar el audio de una nota procesada cuando se cumplan 30 días
+  completos (30 × 24 horas) desde que se marcó como procesada.
 - **FR-024**: El sistema DEBE borrar por completo una nota descartada (texto y audio) una vez
   vencido el plazo de "Deshacer"; el borrado es definitivo.
-- **FR-025**: Salvo el descarte explícito del usuario (FR-024), el sistema NUNCA DEBE borrar la
-  transcripción ni el texto de una nota.
-- **FR-026**: La limpieza de audio DEBE ejecutarse automáticamente al menos una vez al día mientras
-  la app se use, sin intervención del usuario.
+- **FR-025**: El sistema NUNCA DEBE borrar por sí solo la transcripción ni el texto de una nota.
+  Solo se pierde por acción del usuario: al descartar la nota (FR-024) o al vaciar el texto de una
+  nota de voz al editarla.
+- **FR-026**: La limpieza (audio vencido, descartes vencidos y recuperación de grabaciones
+  interrumpidas) DEBE ejecutarse automáticamente cada vez que la app se abre o vuelve a primer
+  plano, sin intervención del usuario.
+- **FR-027**: La limpieza DEBE borrar los archivos de audio que no pertenezcan a ninguna nota.
+
+**Borrador y transcripción tardía**
+
+- **FR-028**: El texto escrito en el campo de teclado y aún no guardado DEBE conservarse como
+  borrador si la app se cierra (incluido el cierre forzado) y reaparecer en el campo al reabrirla.
+  El borrador no es una nota: no aparece en la bandeja hasta que el usuario pulsa "Guardar".
+- **FR-029**: Si el usuario edita el texto de una nota de voz, el texto que el reconocimiento
+  entregue después NO DEBE reemplazar esa edición.
 
 ### Key Entities
 
 - **Nota (captura)**: entrada cruda del usuario. Atributos: origen (voz o teclado), texto
   (transcripción o texto escrito, puede faltar en una nota de voz), referencia al audio (solo voz,
-  puede haberse borrado), estado (pendiente, procesada, descartada), fecha y hora de captura, fecha
-  en que pasó a procesada o descartada. El estado "descartada" solo dura el plazo de "Deshacer";
-  después la nota deja de existir. Es la fuente de verdad que las features siguientes
-  interpretarán.
+  puede haberse borrado), estado (grabando, pendiente, procesada, descartada), fecha y hora de
+  captura (para voz, el momento en que empezó la grabación), fecha en que pasó a procesada o
+  descartada. "Grabando" es un estado interno mientras dura la grabación y nunca aparece en la
+  bandeja. El estado "descartada" solo dura el plazo de "Deshacer"; después la nota deja de
+  existir. Es la fuente de verdad que las features siguientes interpretarán.
 - **Audio de la nota**: grabación original asociada a una nota de voz. Su vida útil la determina
-  el estado de la nota (FR-022 a FR-024).
+  el estado de la nota (FR-022 a FR-024); los archivos sin nota se borran (FR-027).
+- **Borrador de teclado**: texto escrito y aún no guardado. Hay uno solo; se conserva entre
+  aperturas de la app (FR-028) y se vacía al guardar la nota.
 
 ## Success Criteria *(mandatory)*
 
@@ -276,15 +340,16 @@ en las primeras semanas.
 - **SC-001**: Desde la pantalla de captura abierta, el usuario completa una nota de voz o de texto
   corta en menos de 3 segundos (sin contar el tiempo que habla o escribe más allá de una frase
   corta).
-- **SC-002**: La nota queda guardada en menos de 1 segundo después de soltar el botón o pulsar
-  "Guardar".
-- **SC-003**: En 50 pruebas de cierre forzado inmediatamente después de guardar, el 100 % de las
-  notas aparece en la bandeja al reabrir la app.
-- **SC-004**: El 100 % de las notas capturadas sin conexión a internet se guarda correctamente.
-- **SC-005**: El 100 % de las notas cuyo reconocimiento de voz falla se guarda con su audio
-  reproducible.
+- **SC-002**: La nota queda guardada y visible en la bandeja en menos de 1 segundo después de
+  soltar el botón o pulsar "Guardar", medido en el teléfono de desarrollo (Android 13 o superior)
+  con notas de voz de hasta 60 segundos.
+- **SC-003**: En 50 pruebas de cierre forzado en cualquier momento después de soltar o guardar
+  (incluido de inmediato), el 100 % de las notas aparece en la bandeja al reabrir la app.
+- **SC-004**: En 20 notas capturadas en modo avión, el 100 % se guarda correctamente.
+- **SC-005**: En 20 notas grabadas en condiciones en que el reconocimiento no produce texto
+  (silencio, ruido fuerte), el 100 % se guarda con su audio reproducible.
 - **SC-006**: Con 500 notas en la bandeja, la bandeja se abre en menos de 1 segundo.
-- **SC-007**: Tras la limpieza, ninguna nota procesada hace más de 30 días conserva su audio, y el
+- **SC-007**: Tras la limpieza, ninguna nota procesada hace 30 días o más conserva su audio, y el
   100 % de las notas no descartadas conserva su texto.
 
 ## Assumptions
@@ -310,6 +375,14 @@ en las primeras semanas.
   silencio). Si se adopta, cambia la respuesta a la pregunta 2 de Clarifications (habría
   reintento) y debe justificarse como dependencia en su plan (Principio VIII). Las notas que aún
   conserven su audio podrán retranscribirse.
-- Plataforma de esta feature: Android. iOS se construye después sobre el mismo núcleo (feature 6).
-- Detalles técnicos (formato y bitrate del audio, base de datos, tareas en segundo plano) están en
-  `docs/plan-consolidado.md` y se deciden en `/speckit-plan`.
+- Riesgo a verificar en el teléfono real: que el reconocedor local acepte el audio que graba la
+  app. Si no lo hace, aplica FR-004 (la nota se guarda con audio y "sin transcripción").
+- Plataforma de esta feature: Android **13 o superior** (requisito para transcribir solo en el
+  dispositivo; ver `research.md` R2). iOS se construye después sobre el mismo núcleo (feature 6).
+- Sin copia de seguridad hasta la feature 7: desinstalar la app o borrar sus datos borra todas las
+  notas.
+- Las reglas de tiempo (5 segundos de "Deshacer", 30 días de audio) usan el reloj del teléfono. Un
+  cambio manual de fecha u hora puede adelantar o atrasar la limpieza, y se acepta. Las fechas se
+  guardan en hora universal, así que un cambio de zona horaria no las altera.
+- Detalles técnicos (formato del audio, base de datos, limpieza) están decididos en `plan.md` y
+  `research.md` de esta feature.

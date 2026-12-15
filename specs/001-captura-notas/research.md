@@ -138,6 +138,23 @@ constitución.
 - **Rationale**: Principio VI (mismo núcleo) sin adelantar trabajo de la feature 6. Las pruebas de
   `commonTest` corren también en iOS (`iosTest`) cuando haya Mac.
 
+## R13. Borrador de teclado (FR-028)
+
+- **Decision**: tabla `keyboard_draft` de una sola fila en la misma base SQLite. El ViewModel
+  guarda el texto ~300 ms después de la última tecla y, sin esperar, cuando la app pasa a segundo
+  plano. Al guardar la nota, en una misma transacción se inserta la nota y se vacía el borrador.
+- **Rationale**: Principio I con cero dependencias nuevas; la transacción evita que el texto quede
+  a la vez como nota y como borrador. Un cierre forzado puede perder como máximo las últimas
+  teclas de esos ~300 ms.
+- **Alternatives considered**: `SharedPreferences`/DataStore (otra vía de persistencia y otra
+  dependencia); guardar en cada tecla (escrituras innecesarias).
+
+## R14. Audio faltante o dañado (FR-017)
+
+- **Decision**: la bandeja muestra "Escuchar original" si `audio_file` no es nulo y el archivo
+  existe. Si el archivo no existe, o el reproductor falla al abrirlo, se muestra "Audio no
+  disponible". La nota nunca se modifica ni se borra por esto.
+
 ## R12. Estrategia de pruebas
 
 - **Decision**:

@@ -20,7 +20,8 @@ interface VoiceRecorder {
 interface VoiceRecorderListener {
     fun onTranscript(text: String, isFinal: Boolean)   // parciales y final; puede llegar tras stop()
     fun onTranscriptionUnavailable(reason: TranscriptionIssue)  // sin idioma local, error, etc.
-    fun onInterrupted()                            // llamada, foco de audio perdido, micrófono ocupado
+    fun onInterrupted(cause: InterruptionCause)    // llamada, foco de audio perdido, micrófono
+                                                   // tomado, permiso revocado, almacenamiento lleno
 }
 
 data class RecordingResult(val durationMs: Long)
@@ -66,7 +67,8 @@ Kotlin puro en `commonMain`; la implementación nativa solo lee y escribe bytes.
 ```kotlin
 interface AudioPlayer {
     val state: StateFlow<PlayerState>              // Idle, Playing(fileName), Paused(fileName)
-    fun play(fileName: String)
+    fun play(fileName: String): Boolean            // false si el archivo falta o no se puede abrir
+                                                   // → la UI muestra "Audio no disponible"
     fun pause()
     fun stop()
 }

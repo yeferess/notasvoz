@@ -24,8 +24,8 @@ Nuevas: SQLDelight 2.4.1 (+ coroutines-extensions, android/native/sqlite drivers
 kotlinx-coroutines 1.11.0 (core + test), kotlinx-datetime 0.8.0. APIs del sistema Android:
 `AudioRecord`, `SpeechRecognizer` (on-device), `MediaPlayer`
 
-**Storage**: SQLite vía SQLDelight (tabla `capture`); audio WAV en el almacenamiento privado de la
-app (`files/audio/`)
+**Storage**: SQLite vía SQLDelight (tablas `capture` y `keyboard_draft`); audio WAV en el
+almacenamiento privado de la app (`files/audio/`)
 
 **Testing**: `kotlin.test` + `kotlinx-coroutines-test` en `commonTest` (corre en `androidHostTest`
 JVM e `iosTest`); lista de verificación en dispositivo real (`quickstart.md` §3)
@@ -54,7 +54,7 @@ nota se pierde ante cierre forzado, falta de red o fallo del reconocedor
 | III. Privacidad | Solo reconocedor on-device; la app no declara `INTERNET`; audio en almacenamiento privado; sin telemetría | ✅ |
 | IV. Dinero exacto | No aplica (no hay montos en esta feature) | N/A |
 | V. IA con contrato | No aplica (sin IA); el modelo deja espacio para que la feature 2 agregue sus columnas por migración | N/A |
-| VI. Arquitectura | Lógica, datos y UI en `shared/commonMain`; voz, audio y archivos detrás de interfaces (`contracts/platform-interfaces.md`) | ✅ |
+| VI. Arquitectura | Lógica, datos y UI en `shared/commonMain`; voz, audio y archivos detrás de interfaces (`contracts/platform-interfaces.md`). Las integraciones del sistema se exponen como interfaces comunes con una implementación por plataforma en `androidMain`/`iosMain`; `expect`/`actual` se usa donde el compilador lo exige (driver de base de datos). Esta es la forma adoptada de "interfaces expect/actual" | ✅ |
 | VII. Pruebas obligatorias | Cada criterio determinista mapeado a una prueba de `commonTest`; lista de verificación en dispositivo (`quickstart.md`); evals no aplican | ✅ |
 | VIII. Simplicidad | 3 dependencias nuevas justificadas abajo; descartados Koin, navegación, WorkManager, Opus, librería de archivos | ✅ |
 
@@ -73,6 +73,10 @@ revisadas y aprobadas por el usuario el 2026-12-14):
 - minSdk 33 (R2).
 - La tabla se llama `capture` (identificadores en inglés), no `captura`.
 
+**Re-check tras la revisión de confiabilidad (2026-12-15)**: ✅ El borrador de teclado
+(FR-028) refuerza el Principio I sin dependencias nuevas (R13). FR-015 documenta la única
+excepción al Principio I (falta física de espacio).
+
 **Re-check post-diseño (Fase 1)**: ✅ sin cambios. El diseño de `data-model.md` y los contratos no
 introduce dependencias ni abstracciones nuevas fuera de las listadas.
 
@@ -90,7 +94,9 @@ specs/001-captura-notas/
 │   ├── platform-interfaces.md
 │   └── ui-capture-screen.md
 ├── checklists/
-│   └── requirements.md
+│   ├── requirements.md
+│   └── confiabilidad.md
+├── verificacion-dispositivo.md   # resultados en el teléfono (Principio VII)
 └── tasks.md             # Fase 2 (/speckit-tasks)
 ```
 
@@ -102,7 +108,8 @@ shared/build.gradle.kts                        # + plugin SQLDelight y dependenc
 shared/src/
 ├── commonMain/
 │   ├── sqldelight/com/yeferess/notasvoz/db/
-│   │   └── Capture.sq                         # tabla, índice y consultas
+│   │   ├── Capture.sq                         # tabla, índice y consultas
+│   │   └── KeyboardDraft.sq                   # borrador de teclado (FR-028)
 │   ├── composeResources/values/strings.xml    # textos de la UI en español
 │   └── kotlin/com/yeferess/notasvoz/
 │       ├── App.kt                             # raíz Compose (reemplaza la demo)
@@ -111,6 +118,7 @@ shared/src/
 │       │   ├── model/                         # Capture, CaptureSource, CaptureStatus
 │       │   ├── rules/                         # TextRules, RecordingRules, RetentionPolicy
 │       │   ├── CaptureRepository.kt           # acceso SQLDelight
+│       │   ├── DraftRepository.kt             # borrador de teclado (FR-028)
 │       │   ├── CaptureService.kt              # grabar, guardar, editar, descartar, deshacer
 │       │   └── MaintenanceService.kt          # recuperación, purga, limpieza de audio, huérfanos
 │       ├── audio/
@@ -119,7 +127,12 @@ shared/src/
 │       │                                      # AudioPlayer, DatabaseDriverFactory (expect)
 │       └── ui/
 │           ├── CaptureViewModel.kt
-│           └── CaptureScreen.kt               # bandeja + barra de captura
+│           ├── CaptureScreen.kt               # bandeja + barra de captura
+│           ├── CaptureBar.kt                  # campo de texto + Guardar + RecordButton
+│           ├── RecordButton.kt                # mantener presionado / cancelar
+│           ├── InboxItem.kt                   # ítem de la bandeja
+│           ├── EditNoteDialog.kt              # edición del texto
+│           └── DateLabels.kt                  # "hoy 10:42" / "12 dic 18:05"
 ├── commonTest/kotlin/com/yeferess/notasvoz/
 │   ├── fakes/                                 # FakeClock, FakeVoiceRecorder, FakeAudioFileStore...
 │   ├── TestDriver.kt                          # expect fun createTestDriver()
@@ -131,13 +144,15 @@ shared/src/
 │   ├── AndroidSpeechModelStatus.kt
 │   ├── AndroidAudioFileStore.kt
 │   ├── AndroidAudioPlayer.kt                  # MediaPlayer
+│   ├── PlaceholderPlatform.kt                 # temporal hasta US1/US3 (se borra en T068)
 │   └── DatabaseDriverFactory.android.kt
 ├── androidHostTest/kotlin/.../TestDriver.jvm.kt   # sqlite-driver en memoria
 ├── iosMain/kotlin/com/yeferess/notasvoz/platform/ # implementaciones mínimas (feature 6)
 └── iosTest/kotlin/.../TestDriver.ios.kt           # native-driver en memoria
 androidApp/
 ├── src/main/AndroidManifest.xml               # + RECORD_AUDIO; sin INTERNET
-└── src/main/kotlin/com/yeferess/notasvoz/MainActivity.kt   # crea AppContainer, permisos, ciclo de vida
+├── src/main/kotlin/com/yeferess/notasvoz/MainActivity.kt   # crea AppContainer, permisos, ciclo de vida
+└── src/debug/kotlin/com/yeferess/notasvoz/DebugSeed.kt     # carga de 500 notas, solo depuración (SC-006)
 ```
 
 **Structure Decision**: se mantiene la estructura KMP del esqueleto (`:shared` + `:androidApp` +

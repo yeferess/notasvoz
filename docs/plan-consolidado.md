@@ -4,6 +4,10 @@
 > (2026-12-06 a 2026-12-14). Es el insumo técnico para `/speckit-plan`.
 > Si algo aquí contradice `.specify/memory/constitution.md`, manda la constitución.
 > Las specs (`/speckit-specify`) describen el QUÉ y el PORQUÉ; la tecnología vive aquí.
+>
+> **Actualización 2026-12-15:** para la feature 1 mandan `specs/001-captura-notas/plan.md` y
+> `research.md`. Allí se decidió: audio WAV en vez de Opus, sin Koin ni WorkManager por ahora,
+> mínimo Android 13 (minSdk 33) y la tabla se llama `capture` (identificadores en inglés).
 
 ## 1. Qué es
 

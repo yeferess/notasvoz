@@ -22,6 +22,17 @@ Identificadores en inglés (gobernanza de la constitución). El plan consolidado
 Modelo de dominio en `commonMain`: `Capture`, `CaptureSource`, `CaptureStatus` (enums), con las
 marcas de tiempo como `kotlin.time.Instant`.
 
+## Entidad `keyboard_draft` (tabla SQLite, una sola fila)
+
+| Columna | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| `id` | INTEGER PK | no | Siempre `1` (`CHECK (id = 1)`) |
+| `text` | TEXT | no | Borrador actual (puede ser `""`) |
+| `updated_at` | INTEGER | no | Última escritura, epoch ms |
+
+Guardar una nota de teclado = una transacción: `INSERT` en `capture` + `text = ''` en
+`keyboard_draft` (FR-028, `research.md` R13).
+
 ## Reglas de validación
 
 | Regla | Origen |
@@ -68,7 +79,8 @@ curso), `DISCARDED` (dentro del plazo de deshacer) y `PROCESSED` no aparecen.
 | `DISCARDED` | Deshacer (< 5 s) | `PENDING` | `status_changed_at = NULL` |
 | `DISCARDED` | Purga (≥ 5 s) | (borrada) | Fila y archivo eliminados |
 | `PENDING` | Procesar (feature 2) | `PROCESSED` | `status_changed_at = ahora` |
-| `PROCESSED` | Limpieza (≥ 30 días) | `PROCESSED` | Archivo borrado, `audio_file = NULL` |
+| `PROCESSED` | Limpieza (≥ 30 × 24 h) | `PROCESSED` | Archivo borrado, `audio_file = NULL` |
+| `RECORDING`/`PENDING` | Texto del reconocedor (parcial o final) | sin cambio | `text` = último texto recibido, salvo que el usuario ya haya editado la nota (FR-029) |
 
 ## Audio en disco
 
