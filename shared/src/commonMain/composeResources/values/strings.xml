@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de la interfaz (contracts/ui-capture-screen.md). En español, por la constitución. -->
+<resources>
+    <string name="inbox_title">Bandeja</string>
+    <string name="inbox_title_count">Bandeja (%1$d)</string>
+    <string name="inbox_empty">No hay notas pendientes</string>
+    <string name="no_transcript">Sin transcripción</string>
+    <string name="listen_original">Escuchar original</string>
+    <string name="pause">Pausar</string>
+    <string name="audio_unavailable">Audio no disponible</string>
+    <string name="edit">Editar</string>
+    <string name="discard">Descartar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm">Guardar cambios</string>
+    <string name="edit_title">Editar nota</string>
+    <string name="source_voice">Nota de voz</string>
+    <string name="source_keyboard">Nota escrita</string>
+    <string name="record">Mantén presionado para grabar</string>
+    <string name="hold_to_record">Mantén presionado para grabar</string>
+    <string name="release_to_cancel">Suelta aquí para cancelar</string>
+    <string name="recording">Grabando…</string>
+    <string name="draft_hint">Escribe una nota…</string>
+    <string name="save">Guardar</string>
+    <string name="discarded">Nota descartada</string>
+    <string name="undo">Deshacer</string>
+    <string name="mic_permission_needed">Para grabar, permite el uso del micrófono en Ajustes. Puedes escribir la nota.</string>
+    <string name="speech_model_missing">Descarga la voz en español para transcribir sin internet.</string>
+    <string name="download">Descargar</string>
+    <string name="mic_unavailable">El micrófono está ocupado. Puedes escribir la nota.</string>
+    <string name="storage_full">No hay espacio para guardar la nota.</string>
+    <string name="dismiss">Cerrar</string>
+</resources>

@@ -74,6 +74,21 @@ interface AudioPlayer {
 }
 ```
 
+## `MicPermission`
+
+Agregada al implementar: el ViewModel necesita saber si hay permiso de micrófono y pedirlo al
+primer intento de grabar (FR-009) sin depender de Android.
+
+```kotlin
+interface MicPermission {
+    fun isGranted(): Boolean
+    fun request()          // muestra el diálogo del sistema; el usuario vuelve a presionar
+}
+```
+
+En Android la implementa `MainActivity.ActivityMicPermission` con `RequestPermission`; en iOS
+responde `false` hasta la feature 6.
+
 ## `Clock`
 
 Se usa `kotlin.time.Clock` (stdlib). En pruebas, un reloj falso que se avanza a mano.

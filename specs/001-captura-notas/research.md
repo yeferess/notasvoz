@@ -26,6 +26,13 @@ constitución.
   reconocedor local de tu teléfono acepte `EXTRA_AUDIO_SOURCE` con PCM 16 kHz y entregue resultados
   parciales. Si no lo hace, la nota se guarda igual con audio y "sin transcripción" (FR-004): la
   captura nunca se bloquea.
+- **Resultado (2026-12-15, Redmi 15, Android 16)**: verificado. El reconocedor local de Google
+  (SODA, `es-ES` sin conexión) acepta el PCM por la tubería y entrega parciales y final. Hizo falta:
+  (1) declarar `<queries>` para `android.speech.RecognitionService` en el manifiesto (sin eso
+  Android 11+ oculta el servicio a la app); (2) mantener abierto el extremo de lectura de la tubería
+  hasta destruir el reconocedor, porque `startListening()` empaqueta el descriptor de forma
+  asíncrona; (3) `EXTRA_SEGMENTED_SESSION = EXTRA_AUDIO_SOURCE` para que reconozca todo el audio y
+  no solo hasta el primer silencio. Ver `verificacion-dispositivo.md`.
 
 ## R2. Versión mínima de Android
 
