@@ -31,7 +31,7 @@ Principios de diseño:
 | Módulos | `:shared` (lógica, datos, UI común) y `:androidApp`; `iosApp/` (Xcode) para iOS |
 | Almacenamiento | Solo en el teléfono (SQLite vía SQLDelight) |
 | Interpretación de voz | Híbrido: transcripción del sistema en el dispositivo + LLM en la nube vía proxy; sin red queda pendiente |
-| Proveedor de LLM | Intercambiable en el proxy. Inicial: Claude Haiku 5.5; candidato alterno: OpenAI GPT-5 nano / mini. El ganador se elige con evals en la feature 2 |
+| Proveedor de LLM | Intercambiable en el proxy por configuración. **Elegido con evals (feature 2a, 2026-12-15): Claude Haiku 5.5** (`claude-haiku-5-5`, esfuerzo `low`): 98,7 % de aciertos y 0 % de autoguardados incorrectos. OpenAI `gpt-5.6-luna` no aprobó (85,3 % / 11,1 %). Ver `specs/002-ia-contrato-proxy/research.md` |
 | Alcance | Uso propio primero, publicación en tiendas después |
 | Calendario | Calendario propio + escritura en el calendario del sistema (sincroniza con Google / iCloud) |
 | Flujo de captura | Guardar primero, revisar después |
@@ -267,7 +267,7 @@ Bloques del dashboard:
 | # | Feature | Entrega verificable |
 | --- | --- | --- |
 | 1 | Núcleo y captura (Android) | SQLDelight, grabación + transcripción del sistema, nota por teclado, bandeja, política de audio. Ninguna nota se pierde aunque se cierre la app. |
-| 2a | IA: contrato, proxy y evals | Worker de Cloudflare que cambia de proveedor (Anthropic / OpenAI) por configuración, contrato JSON validado, límite de uso, evals con ~50 frases reales comparando ambos proveedores y umbral mínimo de aciertos. No toca la app. |
+| 2a | IA: contrato, proxy y evals ✅ | Worker de Cloudflare que cambia de proveedor (Anthropic / OpenAI) por configuración, contrato JSON validado, límite de uso (8/min, 60/día, 350/mes), evals con 52 frases comparando ambos proveedores y umbral de 90 % de aciertos y ≤ 2 % de autoguardados incorrectos. No toca la app. **Publicado** en `https://notasvoz-proxy.notasflash.workers.dev/v1/interpretar` con Claude Haiku 5.5; el token va solo en secretos de Cloudflare y en el `.env` local. |
 | 2b | IA: integración en la app | Cola en segundo plano con reintento al volver la red, la interpretación se guarda junto a la nota (la IA solo interpreta; no crea movimientos), "por revisar" si confianza < 0,85 o hay faltantes, tarjeta de confirmación, notificación con Deshacer/Editar. |
 | 3 | Finanzas y dashboard | Convierte las interpretaciones de 2b en movimientos. Moneda única, cuentas, movimientos, transferencias, ajustes, categorías (propuestas por IA), presupuestos, colores, selector de periodo. |
 | 4 | Recordatorios y calendario | Fechas, hora por defecto, alarmas, RRULE, escritura en el calendario, gastos recurrentes. |

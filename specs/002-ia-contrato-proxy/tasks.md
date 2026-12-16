@@ -186,7 +186,7 @@ la lista del quickstart §4 lo comprueba en el servicio publicado
 
 - [X] T051 [P] Revisar `quickstart.md` y `contracts/evals.md` contra los comandos reales (`npm run dev`, `npm run eval`) y corregir lo que haya cambiado al implementar
 - [ ] T052 Despliegue con el dueño (quickstart §3): `npx wrangler login`, elegir el subdominio `workers.dev`, `wrangler secret put APP_TOKEN` (valor distinto del local) y la clave del proveedor ganador, `npx wrangler deploy`. El dueño escribe los secretos; nunca pasan por el chat
-- [ ] T053 Ejecutar la lista de quickstart §4 contra el servicio publicado y anotar los resultados en `specs/002-ia-contrato-proxy/verificacion-despliegue.md` (crear el archivo), incluidos SC-004 (20 notas), SC-007, SC-008, HTTP y CORS, registros de la plataforma y `wrangler secret list` (depende de T052)
+- [X] T053 Ejecutar la lista de quickstart §4 contra el servicio publicado y anotar los resultados en `specs/002-ia-contrato-proxy/verificacion-despliegue.md` (crear el archivo), incluidos SC-004 (20 notas), SC-007, SC-008, HTTP y CORS, registros de la plataforma y `wrangler secret list` (depende de T052)
 - [ ] T054 Medir el cambio de proveedor en el servicio publicado (quickstart §3, SC-006 < 10 min) y anotarlo en `verificacion-despliegue.md`; dejar activo el ganador de T041
 - [ ] T055 [P] Pedir al dueño la fecha en que revisó los términos de datos de cada proveedor y anotarla en research R10 (FR-016)
 - [X] T056 [P] Búsqueda de secretos antes del pull request: `git log -p --all` y el árbol actual sin prefijos de claves (`sk-ant-`, `sk-`) ni el valor del token (US4-4)
