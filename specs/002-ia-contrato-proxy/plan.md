@@ -35,7 +35,8 @@ No hay cambios en la app (eso es 2b).
 ## Technical Context
 
 **Language/Version**: TypeScript 7.0 sobre el runtime de Cloudflare Workers (`compatibility_date`
-2026-12-01, `nodejs_compat`). Scripts de evals en Node.js 20 LTS (instalado: v20.19.5).
+2026-12-01, `nodejs_compat`). Scripts de evals en TypeScript, compilados con `tsc` y ejecutados con Node.js 20 LTS (instalado:
+v20.19.5).
 
 **Primary Dependencies** (justificadas en la tabla de abajo, Principio VIII):
 - **Runtime:** `@anthropic-ai/sdk` 1.21, `openai` 7.74 y `zod` 4.6.
@@ -65,7 +66,7 @@ SQLite incluidos).
   el `.env` de la raíz, ignorado ([R14](research.md)).
 - Costo menor a US$1 al mes (SC-005).
 
-**Scale/Scope**: un usuario, un endpoint, dos adaptadores de proveedor, ~50 casos de eval.
+**Scale/Scope**: un usuario, un endpoint, dos adaptadores de proveedor, 52 casos de eval.
 
 ### Dependencias nuevas (Principio VIII)
 
@@ -75,6 +76,7 @@ SQLite incluidos).
 | `openai` | Llamar a OpenAI con salida estructurada para comparar en los evals | `fetch` a mano: el mismo motivo. Es solo un adaptador; si se descarta OpenAI tras los evals, se puede quitar |
 | `zod` | Un único esquema del contrato, que sirve para dos cosas: generar el JSON Schema que se envía a ambos proveedores y validar la respuesta | Escribir a mano un JSON Schema más un validador: dos fuentes de verdad que se desincronizan |
 | `wrangler` | Desarrollo local (`wrangler dev`), secretos y despliegue | Ninguna: es la herramienta oficial de Workers |
+| `typescript` (desarrollo) | Verificar tipos (`tsc --noEmit`) y compilar los evals para Node 20, que no ejecuta TypeScript directamente | `tsx` o `ts-node`: otra dependencia para lo mismo |
 | `vitest` + `@cloudflare/vitest-pool-workers` | Pruebas dentro del runtime real de Workers, incluido el Durable Object | Probar con Node puro: no ejercita el Durable Object ni las API del runtime |
 
 ## Constitution Check
@@ -90,7 +92,7 @@ SQLite incluidos).
 | V. IA con contrato | Hay un esquema único (Zod): salida estructurada en el proveedor y validación en el Worker. Nada inválido se entrega (FR-011). La confianza y los faltantes van por operación, así que la app (2b) puede aplicar el 0,85 | ✅ |
 | VI. Arquitectura | El Worker es la "única pieza en la nube" que prevé la constitución, en una carpeta propia `proxy/` fuera de `shared/`. No toca `commonMain` | ✅ |
 | VII. Pruebas obligatorias | Cada criterio determinista tiene su prueba en `proxy/test/`: validación, autorización, límites, errores, registros sin contenido y timeouts. La IA se mide con evals y umbral (90 % / 2 %). No hay integración nativa nueva, así que no hay lista de verificación en el teléfono; hay una lista de verificación del despliegue ([quickstart.md](quickstart.md)) | ✅ |
-| VIII. Simplicidad | Las 5 dependencias están justificadas arriba. Un solo Durable Object, sin KV ni D1. Sin respaldo automático entre proveedores | ✅ |
+| VIII. Simplicidad | Las 6 dependencias están justificadas arriba. Un solo Durable Object, sin KV ni D1. Sin respaldo automático entre proveedores | ✅ |
 
 **Nota sobre `commonTest`:** el Principio VII nombra `commonTest` porque la app es Kotlin. El
 Worker es TypeScript, así que sus pruebas deterministas viven en `proxy/test/` con Vitest y
@@ -114,7 +116,7 @@ specs/002-ia-contrato-proxy/
 │   ├── api-interpretar.md          # POST /v1/interpretar: petición, respuestas y errores
 │   └── evals.md                    # Formato de casos, ejecución e informe de evals
 ├── verificacion-despliegue.md     # resultados de la lista de verificación del quickstart §4
-├── checklists/requirements.md
+├── checklists/                     # requirements.md y seguridad.md
 └── tasks.md                        # Fase 2 (/speckit-tasks)
 ```
 
@@ -128,6 +130,7 @@ proxy/                              # Worker de Cloudflare (nuevo); fuera de Gra
 ├── wrangler.jsonc                  # nombre, compatibility_date, Durable Object, vars públicas (PROVIDER, MODEL, límites, ENTORNO=produccion); nunca secretos
 ├── .env.example                    # plantilla de las variables locales (sin valores); las reales van en ../.env
 ├── vitest.config.ts
+├── scripts/dev-vars.mjs            # genera .dev.vars desde ../.env si Wrangler no lo lee (R14); solo si hace falta
 ├── src/
 │   ├── index.ts                    # fetch handler: ruta, autorización, límites, orquestación, respuesta
 │   ├── auth.ts                     # comparación en tiempo constante del token compartido (FR-017)
@@ -161,6 +164,8 @@ proxy/                              # Worker de Cloudflare (nuevo); fuera de Gra
     ├── score.ts                    # emparejamiento de operaciones y métricas (FR-020)
     ├── report.ts                   # informe Markdown + JSON, aprobado/no aprobado
     ├── score.test.ts               # pruebas del puntaje (deterministas)
+    ├── tsconfig.json               # compilación de los evals para Node 20
+    ├── dist/                       # IGNORADO: salida compilada
     ├── casos.json                  # 52 casos sintéticos en español colombiano (en git)
     ├── precios.json                # precio por millón de tokens de cada modelo, para el costo del informe
     └── data/                       # IGNORADO por git: casos-reales.json (opcional) e informes

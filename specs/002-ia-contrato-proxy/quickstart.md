@@ -44,13 +44,14 @@ Todas las pruebas deben pasar. El CI corre lo mismo en el job "Proxy".
 
 ```
 cd proxy
-# las claves se toman del .env de la raíz (research.md R14)
-npx wrangler dev --ip 127.0.0.1 --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
+# npm run dev prepara las variables desde el .env de la raíz (research.md R14)
+# y arranca wrangler dev solo en 127.0.0.1
+npm run dev -- --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
 # en otra terminal:
 npm run eval -- --ejecuciones 3
 ```
 
-Después, lo mismo con `--var PROVIDER:openai --var MODEL:<modelo elegido>`.
+Después, lo mismo con `npm run dev -- --var PROVIDER:openai --var MODEL:<modelo elegido>`.
 
 **Resultado esperado:** un informe por proveedor en `proxy/evals/data/informes/`. El proveedor
 elegido debe salir **APROBADO**, es decir, ≥ 90 % de aciertos y ≤ 2 % de autoguardados

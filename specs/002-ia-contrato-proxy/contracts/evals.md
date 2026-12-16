@@ -19,8 +19,10 @@ Formato de `casos.json`: `{ "version": 1, "casos": CasoEval[] }`.
 1. En una terminal, la copia local del servicio con el proveedor que se va a medir:
    ```
    cd proxy
-   npx wrangler dev --ip 127.0.0.1 --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
+   npm run dev -- --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
    ```
+   `npm run dev` prepara las variables locales desde el `.env` de la raíz y corre
+   `wrangler dev --ip 127.0.0.1`.
 2. En otra terminal:
    ```
    cd proxy

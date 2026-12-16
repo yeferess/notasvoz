@@ -102,7 +102,7 @@ Todos tienen el mismo cuerpo:
 | 500 | `configuracion_invalida` | false | No expone qué secreto falta |
 | 500 | `error_interno` | true | Error no previsto; mensaje fijo, sin detalles internos |
 | 502 | `interpretacion_invalida` | true | La IA falló la validación dos veces. Ya descontó cupo |
-| 503 | `proveedor_no_disponible` | true | Timeout, red o error del proveedor. Ya descontó cupo |
+| 503 | `proveedor_no_disponible` | true | Timeout, red o error del proveedor: ya descontó cupo. Contador de uso caído: no descontó |
 
 **Mensajes:** son textos fijos en español, uno por código. Nunca incluyen la transcripción, las
 listas ni la respuesta del proveedor.

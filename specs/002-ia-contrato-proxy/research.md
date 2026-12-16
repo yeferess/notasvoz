@@ -103,7 +103,8 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
 
 - **Decisión**: un único punto de registro (`log.ts`) que acepta solo estos campos tipados:
   - `ts`, `duracion_ms`, `proveedor`, `modelo` y `resultado` (ok o el código de error de FR-013);
-  - `operaciones` (número), `bytes_entrada`, `tokens_entrada` y `tokens_salida`.
+  - `operaciones` (número), `bytes_entrada`, `tokens_entrada` y `tokens_salida`;
+  - `clase_error`: solo el nombre de la clase del error, nunca su mensaje.
 
   Ningún otro código llama a `console.log`.
 - **Errores:** los errores de proveedor se registran solo por clase y código HTTP, nunca por su
@@ -196,9 +197,10 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
     `produccion`; solo el `.env` local dice `local`, y el `.env` nunca se despliega. El limitador
     se apaga únicamente con `ENTORNO=local`; cualquier otro valor, o su ausencia, lo deja
     encendido. Así el servicio publicado no puede quedar sin límites por un olvido.
-  - **Falla cerrado:** si `reservar()` lanza un error o no responde a tiempo, el Worker no llama
-    al proveedor y responde 503 `proveedor_no_disponible`, reintentable (decisión del usuario,
-    2026-12-15).
+  - **Falla cerrado:** si `reservar()` lanza un error o no responde en **1 s**, el Worker no
+    llama al proveedor y responde 503 `proveedor_no_disponible`, reintentable (decisión del
+    usuario, 2026-12-15). Ese segundo sale del plazo total de 15 s; el primer intento con el
+    proveedor sigue limitado a 9 s.
   - **Cambio de topes:** los contadores guardan lo usado y el tope se lee de la configuración en
     cada reserva, así que un tope nuevo aplica de inmediato sobre lo ya usado.
   - **Copia local:** escucha solo en `127.0.0.1` (`wrangler dev --ip 127.0.0.1`) y exige el mismo

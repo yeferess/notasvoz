@@ -295,7 +295,7 @@ el texto de las notas.
 - **FR-014**: El servicio NO DEBE guardar ni registrar el contenido de las notas (transcripción,
   cuentas, categorías ni respuesta), ni en almacenamiento ni en sus registros. Solo puede registrar
   datos operativos sin contenido: hora, duración, proveedor, modelo, resultado, número de
-  operaciones, bytes de entrada y tokens de entrada y de salida.
+  operaciones, bytes de entrada, tokens de entrada y de salida, y la clase del error si lo hubo.
   - **Contenido** es la transcripción, las cuentas, las categorías, la respuesta de la IA, los
     mensajes de error del proveedor y cualquier error de validación que incluya valores recibidos.
   - Tampoco DEBE guardar ni registrar la dirección IP ni ningún identificador del teléfono.

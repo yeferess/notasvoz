@@ -115,5 +115,5 @@ Hay uno por ronda y por proveedor y modelo. Incluye:
   - errores de servicio;
   - latencia p50, p95 y máxima;
   - tokens y costo estimado por nota.
-- **Veredicto:** `aprobado` si aciertos ≥ 90 % y autoguardados incorrectos ≤ 2 %
-  (SC-001, SC-002); si no, `no aprobado`.
+- **`veredicto`** (enum `aprobado` | `no_aprobado`): `aprobado` si aciertos ≥ 90 % y
+  autoguardados incorrectos ≤ 2 % (SC-001, SC-002); si no, `no_aprobado`.
