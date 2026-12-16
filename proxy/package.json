@@ -1,0 +1,26 @@
+{
+  "name": "notasvoz-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Servicio sin estado que interpreta notas de NotasVoz con un proveedor de IA (feature 2a).",
+  "scripts": {
+    "dev": "node scripts/check-env.mjs && wrangler dev --ip 127.0.0.1 --env-file ../.env",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p evals/tsconfig.json",
+    "test": "vitest run",
+    "eval": "tsc -p evals/tsconfig.json && node evals/dist/evals/run.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0",
+    "openai": "7.74.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@cloudflare/workers-types": "5.20261214.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

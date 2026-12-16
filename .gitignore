@@ -26,10 +26,14 @@ keystore.properties
 # Secretos y variables locales
 .env
 .env.*
+!.env.example
 .dev.vars
 
 # Proxy (Cloudflare Worker / Wrangler, feature 2)
 .wrangler/
+proxy/node_modules/
+proxy/evals/data/
+proxy/evals/dist/
 
 # Claude Code: configuración personal (el resto de .claude/ sí se sube)
 .claude/settings.local.json

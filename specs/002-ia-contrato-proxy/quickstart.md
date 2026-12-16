@@ -6,7 +6,7 @@ los evals en [contracts/evals.md](contracts/evals.md) y los datos en [data-model
 
 ## Requisitos previos (los hace el dueño)
 
-- Node.js 20 LTS o superior (instalado: v20.19.5).
+- Node.js 22.19 o superior; Wrangler 4.173 no arranca con Node 20 (instalado: v26.15.0).
 - Cuenta de Cloudflare. Después, `npx wrangler login` desde `proxy/`.
 - API key de pago de Anthropic y de OpenAI en el `.env` de la raíz, que git ignora (ya están). **No**
   se pegan en el chat ni en el repo. Al `.env` hay que agregarle `APP_TOKEN` (al menos 32 bytes
@@ -44,14 +44,16 @@ Todas las pruebas deben pasar. El CI corre lo mismo en el job "Proxy".
 
 ```
 cd proxy
-# npm run dev prepara las variables desde el .env de la raíz (research.md R14)
-# y arranca wrangler dev solo en 127.0.0.1
+# npm run dev revisa el .env de la raíz sin mostrar valores (scripts/check-env.mjs)
+# y arranca wrangler dev --env-file ../.env solo en 127.0.0.1 (research.md R14)
 npm run dev -- --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
 # en otra terminal:
 npm run eval -- --ejecuciones 3
 ```
 
-Después, lo mismo con `npm run dev -- --var PROVIDER:openai --var MODEL:<modelo elegido>`.
+Después, lo mismo con `npm run dev -- --var PROVIDER:openai --var MODEL:gpt-5.6-luna` (modelo verificado en research R3).
+
+> **Windows:** al cerrar `npm run dev` puede quedar vivo un proceso `workerd` escuchando en el puerto 8787, y la siguiente copia local responde con la configuración vieja. Antes de cambiar de proveedor, comprueba que no quede ninguno (`Get-Process workerd`) y ciérralo.
 
 **Resultado esperado:** un informe por proveedor en `proxy/evals/data/informes/`. El proveedor
 elegido debe salir **APROBADO**, es decir, ≥ 90 % de aciertos y ≤ 2 % de autoguardados

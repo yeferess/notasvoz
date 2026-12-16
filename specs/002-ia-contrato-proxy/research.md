@@ -47,6 +47,18 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
   - Modelo por configuración: candidatos del plan consolidado (familia GPT-5 nano / mini).
   - El identificador exacto, el precio y la forma de pedir salida estructurada se verifican contra
     la documentación de OpenAI al implementar (tarea explícita); no se fijan aquí de memoria.
+- **Verificado al implementar (T038, 2026-12-15, developers.openai.com/api/docs):**
+  - Candidato: `gpt-5.6-luna`, el modelo más nuevo y barato de la familia GPT-5 (equivale al
+    nivel "nano"; `gpt-5.4-nano` figura como obsoleto). Precio estándar: US$0,20 por millón de
+    tokens de entrada y US$1,20 de salida.
+  - Admite Structured Outputs en la Responses API y `reasoning.effort` con `none`, `low`,
+    `medium`, `high`, `xhigh` y `max`. Se usa `low`, como en Anthropic.
+  - Forma de la llamada: `client.responses.create` con `text.format` generado por `zodTextFormat`
+    (`strict: true`), `instructions`, `store: false`, `maxRetries: 0` y `signal`. Un `status`
+    distinto de `completed` o un bloque `refusal` cuentan como salida inválida.
+  - Prueba de humo con una frase: 200, mismo contrato, unos 1.550 tokens de entrada (Anthropic usa
+    unos 3.300 con las mismas instrucciones, por la diferencia de tokenizador).
+  - Fuera de la familia GPT-5 existe `gpt-6-luna` (US$0,10 / US$0,50), no evaluado.
 - **Por qué**: el usuario pidió comparar los dos proveedores con datos (US2).
 - **Descartado**: una capa genérica de terceros (LangChain o similar): dependencia grande para dos
   llamadas.
@@ -166,6 +178,15 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
   también está ignorado.
 - **Producción**: las claves se suben con `wrangler secret put`; el `.env` nunca se despliega.
 
+- **Verificado al implementar (2026-12-15):** `wrangler dev` no lee solo el `.env` de la raíz,
+  pero acepta `--env-file ../.env`, así que no hace falta copiar nada a `.dev.vars`. `npm run dev`
+  corre antes `scripts/check-env.mjs`, que revisa `ENTORNO=local`, `APP_TOKEN` y al menos una clave
+  sin imprimir valores. Wrangler muestra esas variables como `(hidden)`.
+- **Otros hallazgos del entorno:** Wrangler 4.173 exige Node 22.19 o superior; con npm 11.4 sobre
+  Node 20 la instalación fallaba (`edgesOut`), con Node 26 funciona. El módulo principal del Worker
+  solo puede exportar el handler y clases, por eso la lógica vive en `handler.ts`. Para las pruebas,
+  `standardwebhooks` (dependencia del SDK de Anthropic) se empaqueta con Vite.
+
 ## R10. Política de datos de los proveedores (FR-016)
 
 - **Decisión**: usar solo las API de pago (Anthropic API con cuenta de Console y OpenAI API), que
@@ -224,7 +245,7 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
 ## R13. Pruebas
 
 - **Decisión**:
-  - **Pruebas deterministas:** Vitest con `@cloudflare/vitest-pool-workers`, que ejecuta el Worker
+  - **Pruebas deterministas:** Vitest con `@cloudflare/vitest-plugin` (antes `@cloudflare/vitest-pool-workers`), que ejecuta el Worker
     y el Durable Object en el runtime real (`workerd`). El proveedor se inyecta como interfaz y en
     las pruebas se usa `FakeProvider` con respuestas programables: válidas, inválidas, lentas,
     caídas o sin saldo.
@@ -246,4 +267,50 @@ lo que las cubre:
 | El proveedor retiene o usa los datos | Retención temporal (riesgo aceptado); nunca entrenamiento | FR-016, R10 |
 | Una nota trae instrucciones para la IA | Una interpretación equivocada, que igual pasa por el esquema y las reglas | Caso límite de la spec, evals |
 | La copia local queda expuesta en la red | Usar las claves reales sin límites | FR-021: solo `127.0.0.1` y token |
+
+## Resultados de los evals
+
+### Ronda 1 (2026-12-15), 52 casos × 3 ejecuciones, mismas instrucciones para los dos
+
+| Métrica | Anthropic `claude-haiku-5-5` (low) | OpenAI `gpt-5.6-luna` (low) |
+|---|---|---|
+| Aciertos | 83,3 % | 85,3 % |
+| Autoguardados incorrectos | 7,9 % | 11,1 % (21 de 189) |
+| Casos estables | 48 de 52 | 48 de 52 |
+| Errores de servicio | 0 | 0 |
+| Latencia p50 / p95 | 1,2 s / 2,8 s | 1,9 s / 3,7 s |
+| Tokens medios (entrada / salida) | 3.306 / 272 | 1.567 / 147 |
+| Costo de 350 notas al mes | US$0,16 | US$0,17 |
+| Veredicto | NO APROBADO | NO APROBADO |
+
+- **Causa principal, común a los dos:** las instrucciones pedían la fecha de hoy solo en gastos,
+  ingresos y transferencias, pero FR-005 la pide también en las notas. Eso explica 15 ejecuciones
+  fallidas en cada proveedor y **todos** los autoguardados incorrectos de Anthropic.
+- **Anthropic, sin ese error:** los demás fallos van a revisión (categoría vacía en vez de una
+  nueva, retiro de cajero sin cuenta destino, campos no requeridos en `faltantes`); ninguno se
+  habría guardado solo con un dato mal.
+- **OpenAI, además:** autoguardados con datos mal y confianza ≥ 0,9: un monto de 500 en vez de
+  500.000 en una nota con dos operaciones, un pago mensual tomado como recordatorio y un regalo
+  clasificado como salario.
+
+### Ronda 2 (2026-12-15), solo Anthropic, tras ajustar `src/prompt.ts`
+
+Ajustes: fecha de hoy también en las notas; `faltantes` solo con campos requeridos; categoría
+nueva cuando se dice de qué fue el dinero; retiro de cajero = transferencia a Efectivo.
+
+| Métrica | Anthropic `claude-haiku-5-5` (low) |
+|---|---|
+| Aciertos | 98,7 % (154 de 156) |
+| Autoguardados incorrectos | 0,0 % (0 de 189 operaciones) |
+| Casos estables | 50 de 52 |
+| Errores de servicio | 0 |
+| Latencia p50 / p95 / máx. | 1,0 s / 2,7 s / 6,9 s |
+| Tokens medios (entrada / salida) | 3.639 / 249 |
+| Costo de 350 notas al mes | US$0,17 (SC-005 ✅) |
+| Veredicto | **APROBADO** |
+
+- Los 2 fallos son casos recurrentes con confianza 0,8: van a "por revisar", no se autoguardan.
+- **Decisión (T041):** gana Anthropic `claude-haiku-5-5` con esfuerzo `low`, que ya es el valor de
+  `wrangler.jsonc`. OpenAI no aprobó la ronda 1 y, además de la fecha de las notas, cometió
+  autoguardados incorrectos con confianza alta (montos y tipos); no se repitió su ronda.
 

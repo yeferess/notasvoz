@@ -1,0 +1,30 @@
+// Configuración del Worker de NotasVoz (feature 2a).
+// Este archivo es PÚBLICO: aquí solo van valores públicos (FR-015).
+// Las claves de los proveedores y APP_TOKEN van con `wrangler secret put`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "notasvoz-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "USAGE_LIMITER", "class_name": "UsageLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+  "vars": {
+    "PROVIDER": "anthropic",
+    "MODEL": "claude-haiku-5-5",
+    "LIMIT_PER_MINUTE": "8",
+    "LIMIT_PER_DAY": "60",
+    "LIMIT_PER_MONTH": "350",
+    "ENTORNO": "produccion"
+  },
+  // Solo los registros de src/log.ts; los automáticos de cada petición se apagan (research R7).
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  }
+}

@@ -35,19 +35,19 @@ No hay cambios en la app (eso es 2b).
 ## Technical Context
 
 **Language/Version**: TypeScript 7.0 sobre el runtime de Cloudflare Workers (`compatibility_date`
-2026-12-01, `nodejs_compat`). Scripts de evals en TypeScript, compilados con `tsc` y ejecutados con Node.js 20 LTS (instalado:
+2026-12-01, `nodejs_compat`). Scripts de evals en TypeScript, compilados con `tsc` y ejecutados con Node.js 22.19 o superior, que exigen Wrangler 4.173 y Vitest 5 (instalado:
 v20.19.5).
 
 **Primary Dependencies** (justificadas en la tabla de abajo, Principio VIII):
 - **Runtime:** `@anthropic-ai/sdk` 1.21, `openai` 7.74 y `zod` 4.6.
-- **Desarrollo:** `wrangler` 4.173, `vitest` 5.1, `@cloudflare/vitest-pool-workers` 0.23 y
+- **Desarrollo:** `wrangler` 4.173, `vitest` 5.1, `@cloudflare/vitest-plugin` 1.11 (nuevo nombre de `@cloudflare/vitest-pool-workers`, compatible con Vitest 5), `@types/node` y
   `@cloudflare/workers-types`.
 
 **Storage**: un Durable Object (backend SQLite) con un único objeto `UsageLimiter` que solo guarda
 contadores por ventana (minuto, día y mes). No guarda contenido de notas. No hay KV ni D1.
 
 **Testing**:
-- Vitest con `@cloudflare/vitest-pool-workers`, que corre las pruebas dentro del runtime real de
+- Vitest con `@cloudflare/vitest-plugin`, que corre las pruebas dentro del runtime real de
   Workers con proveedores simulados.
 - Evals con un script de Node contra `wrangler dev` y proveedores reales.
 
@@ -76,8 +76,8 @@ SQLite incluidos).
 | `openai` | Llamar a OpenAI con salida estructurada para comparar en los evals | `fetch` a mano: el mismo motivo. Es solo un adaptador; si se descarta OpenAI tras los evals, se puede quitar |
 | `zod` | Un único esquema del contrato, que sirve para dos cosas: generar el JSON Schema que se envía a ambos proveedores y validar la respuesta | Escribir a mano un JSON Schema más un validador: dos fuentes de verdad que se desincronizan |
 | `wrangler` | Desarrollo local (`wrangler dev`), secretos y despliegue | Ninguna: es la herramienta oficial de Workers |
-| `typescript` (desarrollo) | Verificar tipos (`tsc --noEmit`) y compilar los evals para Node 20, que no ejecuta TypeScript directamente | `tsx` o `ts-node`: otra dependencia para lo mismo |
-| `vitest` + `@cloudflare/vitest-pool-workers` | Pruebas dentro del runtime real de Workers, incluido el Durable Object | Probar con Node puro: no ejercita el Durable Object ni las API del runtime |
+| `typescript` (desarrollo) | Verificar tipos (`tsc --noEmit`) y compilar los evals para Node, que no ejecuta TypeScript directamente | `tsx` o `ts-node`: otra dependencia para lo mismo |
+| `vitest` + `@cloudflare/vitest-plugin` | Pruebas dentro del runtime real de Workers, incluido el Durable Object | Probar con Node puro: no ejercita el Durable Object ni las API del runtime |
 
 ## Constitution Check
 
@@ -130,9 +130,10 @@ proxy/                              # Worker de Cloudflare (nuevo); fuera de Gra
 ├── wrangler.jsonc                  # nombre, compatibility_date, Durable Object, vars públicas (PROVIDER, MODEL, límites, ENTORNO=produccion); nunca secretos
 ├── .env.example                    # plantilla de las variables locales (sin valores); las reales van en ../.env
 ├── vitest.config.ts
-├── scripts/dev-vars.mjs            # genera .dev.vars desde ../.env si Wrangler no lo lee (R14); solo si hace falta
+├── scripts/check-env.mjs           # revisa el ../.env sin imprimir valores; `wrangler dev --env-file ../.env` lo carga (R14)
 ├── src/
-│   ├── index.ts                    # fetch handler: ruta, autorización, límites, orquestación, respuesta
+│   ├── index.ts                    # punto de entrada: solo exporta el handler y UsageLimiter (exigencia del runtime)
+│   ├── handler.ts                  # ruta, autorización, límites, orquestación, respuesta
 │   ├── auth.ts                     # comparación en tiempo constante del token compartido (FR-017)
 │   ├── config.ts                   # lectura y validación de vars y secretos; error de configuración claro
 │   ├── contract/
@@ -164,7 +165,7 @@ proxy/                              # Worker de Cloudflare (nuevo); fuera de Gra
     ├── score.ts                    # emparejamiento de operaciones y métricas (FR-020)
     ├── report.ts                   # informe Markdown + JSON, aprobado/no aprobado
     ├── score.test.ts               # pruebas del puntaje (deterministas)
-    ├── tsconfig.json               # compilación de los evals para Node 20
+    ├── tsconfig.json               # compilación de los evals para Node
     ├── dist/                       # IGNORADO: salida compilada
     ├── casos.json                  # 52 casos sintéticos en español colombiano (en git)
     ├── precios.json                # precio por millón de tokens de cada modelo, para el costo del informe

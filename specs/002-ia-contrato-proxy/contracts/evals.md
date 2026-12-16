@@ -21,8 +21,8 @@ Formato de `casos.json`: `{ "version": 1, "casos": CasoEval[] }`.
    cd proxy
    npm run dev -- --var PROVIDER:anthropic --var MODEL:claude-haiku-5-5
    ```
-   `npm run dev` prepara las variables locales desde el `.env` de la raíz y corre
-   `wrangler dev --ip 127.0.0.1`.
+   `npm run dev` revisa el `.env` de la raíz sin mostrar valores y corre
+   `wrangler dev --ip 127.0.0.1 --env-file ../.env`.
 2. En otra terminal:
    ```
    cd proxy
@@ -33,7 +33,10 @@ Formato de `casos.json`: `{ "version": 1, "casos": CasoEval[] }`.
 - `--casos` (por defecto `evals/casos.json`);
 - `--ejecuciones` (por defecto 3, mínimo 3 para SC-001);
 - `--url` (por defecto `http://localhost:8787`);
-- `--solo <id,…>` para repetir casos concretos.
+- `--solo <id,…>` para repetir casos concretos;
+- `--esfuerzo` (por defecto `low`): solo se anota en el informe; el esfuerzo real lo fija el adaptador.
+
+El proveedor y el modelo del informe salen de `meta` de las respuestas. En consola solo se muestran números; las frases quedan en el informe, dentro de `evals/data/`, que git ignora.
 
 **Seguridad de `--url`:** el script **rechaza** cualquier URL que no sea `localhost` o
 `127.0.0.1`, para no gastar el cupo del servicio publicado (FR-021).

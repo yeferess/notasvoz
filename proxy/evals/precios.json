@@ -1,0 +1,13 @@
+{
+  "nota": "US$ por millón de tokens, precio estándar. Se actualiza a mano. Fuentes (2026-12-15): tabla de modelos de la skill claude-api y developers.openai.com/api/docs/pricing.",
+  "modelos": {
+    "claude-haiku-5-5": {
+      "entrada": 0.1,
+      "salida": 0.5
+    },
+    "gpt-5.6-luna": {
+      "entrada": 0.2,
+      "salida": 1.2
+    }
+  }
+}
