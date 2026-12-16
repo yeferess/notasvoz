@@ -1,5 +1,6 @@
 # Integración continua: cada pull request y cada push a main corre las pruebas del núcleo
-# (commonTest en la JVM) y compila el APK de depuración. Sin secretos: no toca el proxy ni la IA.
+# (commonTest en la JVM), compila el APK de depuración y corre las pruebas del proxy (feature 2a).
+# Sin secretos: el proxy se prueba con un proveedor simulado, nunca con claves reales.
 name: CI
 
 on:
@@ -40,3 +41,29 @@ jobs:
           name: reportes-de-pruebas
           path: shared/build/reports/tests/
           retention-days: 7
+
+  proxy:
+    name: Proxy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: proxy
+    steps:
+      - uses: actions/checkout@v4
+
+      # Wrangler y Vitest 5 piden Node 22.19 o superior; se usa la LTS actual, la misma del PC.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: proxy/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Pruebas (runtime de Workers, proveedor simulado)
+        run: npm test
