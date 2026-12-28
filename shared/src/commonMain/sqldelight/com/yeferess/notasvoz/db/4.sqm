@@ -1,0 +1,7 @@
+-- v4 → v5: las operaciones sin hora toman la hora local de su nota, si son del mismo día de la nota.
+-- Los recordatorios no se tocan: su hora es la del aviso (hallazgo del teléfono, 2026-12-28).
+UPDATE operation SET time = (
+    SELECT strftime('%H:%M', capture.created_at / 1000, 'unixepoch', 'localtime') FROM capture WHERE capture.id = operation.capture_id
+) WHERE time IS NULL
+  AND type <> 'RECORDATORIO'
+  AND date = (SELECT date(capture.created_at / 1000, 'unixepoch', 'localtime') FROM capture WHERE capture.id = operation.capture_id);

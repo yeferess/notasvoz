@@ -6,6 +6,11 @@ import com.yeferess.notasvoz.capture.DraftRepository
 import com.yeferess.notasvoz.capture.MaintenanceService
 import com.yeferess.notasvoz.catalog.CatalogRepository
 import com.yeferess.notasvoz.db.NotasVozDatabase
+import com.yeferess.notasvoz.finance.BudgetRepository
+import com.yeferess.notasvoz.finance.Currency
+import com.yeferess.notasvoz.finance.DashboardService
+import com.yeferess.notasvoz.ui.FinanceViewModel
+import com.yeferess.notasvoz.finance.FinanceRepository
 import com.yeferess.notasvoz.interpretation.InterpretationConfig
 import com.yeferess.notasvoz.interpretation.InterpretationCoordinator
 import com.yeferess.notasvoz.interpretation.InterpretationQueue
@@ -62,6 +67,19 @@ class AppContainer(
     val queue = InterpretationQueue(database)
     val operations = OperationRepository(database)
 
+    // Feature 3: finanzas.
+    val finance = FinanceRepository(database)
+    val budgets = BudgetRepository(database)
+    val dashboard = DashboardService(finance, budgets, database)
+
+    init {
+        // Instalaciones con notas previas quedan en COP sin preguntar (research R6).
+        settings.ensureDefaultCurrency(hasNotes = database.captureQueries.countAll().executeAsOne() > 0)
+    }
+
+    /** Moneda vigente; COP mientras el usuario no elija en el primer uso. */
+    fun currency(): Currency = settings.currency() ?: Currency.DEFAULT
+
     /** Vive lo que el proceso: las sesiones de transcripción no dependen de la pantalla. */
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -78,8 +96,9 @@ class AppContainer(
         io = Dispatchers.IO,
         log = log,
         afterSave = { planner.onSaved(it) },
+        currency = ::currency,
     )
-    val planner = NotificationPlanner(operations, notifier, clock)
+    val planner = NotificationPlanner(operations, notifier, clock, currency = ::currency)
     val interpretation = InterpretationCoordinator(
         repository, queue, operations, runner, interpretationConfig, clock, serviceScope, Dispatchers.IO,
     )
@@ -101,7 +120,11 @@ class AppContainer(
     fun markNotificationPermissionAsked() = settings.put(NOTIFICATION_PERMISSION_ASKED, "1")
 
     fun createMainViewModel(scope: CoroutineScope = MainScope()) = MainViewModel(
-        operations, catalog, interpretation, runner, service, clock, scope, Dispatchers.IO,
+        operations, catalog, interpretation, runner, service, clock, scope, Dispatchers.IO, currency = ::currency,
+    )
+
+    fun createFinanceViewModel(scope: CoroutineScope = MainScope()) = FinanceViewModel(
+        finance, budgets, dashboard, catalog, settings, clock, TimeZone.currentSystemDefault(), scope, Dispatchers.IO,
     )
 
     /** Deshacer de la notificación (FR-014): las autoguardadas de la nota vuelven a "Por revisar". */

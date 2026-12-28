@@ -65,7 +65,7 @@ class AndroidOperationNotifier(
         manager.notify(captureId.toInt(), n)
     }
 
-    override fun showGrouped(count: Int, totalAmount: Long) {
+    override fun showGrouped(count: Int, totalAmount: Long, totalText: String) {
         if (!allowed()) return
         val open = PendingIntent.getActivity(
             app, GROUP_ID,
@@ -75,7 +75,7 @@ class AndroidOperationNotifier(
         val n = Notification.Builder(app, CHANNEL_SUMMARY)
             .setSmallIcon(smallIcon)
             .setContentTitle("$count operaciones registradas")
-            .setContentText("Total ${com.yeferess.notasvoz.interpretation.MoneyFormat.pesos(totalAmount)}")
+            .setContentText("Total $totalText")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

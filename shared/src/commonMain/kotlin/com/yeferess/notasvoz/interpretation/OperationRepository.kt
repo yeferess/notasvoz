@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import com.yeferess.notasvoz.db.Operation as OperationRow
 
 /** Campo que no pasa la validación al confirmar (FR-011) o cuyo nombre ya no existe (FR-023). */
@@ -36,29 +37,58 @@ class OperationRepository(private val db: NotasVozDatabase) {
      * Reemplaza la interpretación de una nota (FR-012, FR-017). Debe llamarse dentro de la
      * transacción que también saca la nota de la cola.
      */
-    fun replaceInterpretation(captureId: Long, valid: ValidInterpretation, now: Instant) {
+    fun replaceInterpretation(
+        captureId: Long,
+        valid: ValidInterpretation,
+        now: Instant,
+        /** Fecha local de la nota para las operaciones sin fecha (FR-022, research R3). */
+        noteDate: LocalDate? = null,
+        /**
+         * Hora local de la nota ("HH:MM"): la reciben las operaciones sin hora del mismo día de la nota,
+         * salvo los recordatorios, cuya hora es la del aviso (hallazgo del teléfono, 2026-12-28).
+         */
+        noteTime: String? = null,
+        /** Cuentas activas para FR-023; nulo = no se comprueba. */
+        accounts: List<String>? = null,
+        /** 10^decimales de la moneda: la IA da unidades enteras (research R6, FR-004). */
+        unitFactor: Long = 1,
+        /**
+         * Categorías activas: una categoría "nueva" que ya existe (sin importar mayúsculas) se usa tal cual; una que
+         * no existe va a revisión para que el usuario la acepte (spec 2b, US3 escenario 4). Nulo = no se comprueba.
+         */
+        categories: List<String>? = null,
+    ) {
         q.deleteOperationsForCapture(captureId)
         q.upsertInterpretation(
             captureId, valid.contractVersion.toLong(), valid.provider, valid.model,
             if (valid.incomplete) 1L else 0L, now.toEpochMilliseconds(),
         )
         valid.operations.forEachIndexed { i, op ->
-            val state = ReviewRules.initialState(op, valid.incomplete)
+            val existing = if (op.categoryIsNew && op.category != null) {
+                categories?.firstOrNull { it.equals(op.category, ignoreCase = true) }
+            } else null
+            val isNew = op.categoryIsNew && existing == null
+            val base = ReviewRules.initialState(op, valid.incomplete, accounts)
+            val state = if (isNew && categories != null && base == ReviewState.AUTO_UNREVIEWED) ReviewState.PENDING_REVIEW else base
+            val issue = accounts?.let { ReviewRules.moneyIssue(op, it) }
+            val missing = if (issue != null && issue !in op.missing) op.missing + issue else op.missing
             q.insertOperation(
                 capture_id = captureId,
                 position = i.toLong(),
                 type = op.type.name,
-                amount = op.amount,
+                amount = op.amount?.let { it * unitFactor },
                 account = op.account,
                 target_account = op.targetAccount,
-                category = op.category,
-                category_is_new = if (op.categoryIsNew) 1L else 0L,
+                category = existing ?: op.category,
+                category_is_new = if (isNew) 1L else 0L,
                 description = op.description,
-                date = op.date,
-                time = op.time,
+                date = op.date ?: noteDate?.toString(),
+                time = op.time ?: noteTime?.takeIf {
+                    op.type != OperationType.RECORDATORIO && (op.date == null || op.date == noteDate?.toString())
+                },
                 recurrence = op.recurrence,
                 confidence = op.confidence,
-                missing = op.missing.joinToString(","),
+                missing = missing.joinToString(","),
                 review_state = state.name,
                 review_changed_at = now.toEpochMilliseconds(),
             )

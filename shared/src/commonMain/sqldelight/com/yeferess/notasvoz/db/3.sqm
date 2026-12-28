@@ -1,0 +1,82 @@
+-- Versión 3 → 4 (feature 3): finanzas. Solo agrega; las notas no se tocan (Principio I).
+ALTER TABLE account ADD COLUMN initial_balance INTEGER NOT NULL DEFAULT 0 CHECK (initial_balance BETWEEN -999999999999 AND 999999999999);
+ALTER TABLE account ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE account ADD COLUMN initial_balance_edited INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE category ADD COLUMN kind TEXT NOT NULL DEFAULT 'GASTO' CHECK (kind IN ('GASTO', 'INGRESO'));
+ALTER TABLE category ADD COLUMN color INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 11);
+ALTER TABLE category ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+
+UPDATE category SET kind = 'INGRESO' WHERE lower(name) = 'salario';
+-- Colores en orden de posición (research R9).
+UPDATE category SET color = (SELECT count(*) FROM category c2 WHERE c2.position < category.position OR (c2.position = category.position AND c2.id < category.id)) % 12;
+
+CREATE TABLE manual_movement (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('AJUSTE', 'TRANSFERENCIA')),
+    amount INTEGER NOT NULL CHECK (amount BETWEEN -999999999999 AND 999999999999 AND amount <> 0),
+    account_id INTEGER NOT NULL REFERENCES account(id),
+    target_account_id INTEGER REFERENCES account(id),
+    date TEXT NOT NULL,
+    description TEXT CHECK (description IS NULL OR length(description) <= 200),
+    created_at INTEGER NOT NULL,
+    CHECK (
+        (kind = 'AJUSTE' AND target_account_id IS NULL) OR
+        (kind = 'TRANSFERENCIA' AND amount > 0 AND target_account_id IS NOT NULL AND target_account_id <> account_id)
+    )
+);
+
+CREATE INDEX manual_movement_date ON manual_movement(date);
+CREATE INDEX manual_movement_account ON manual_movement(account_id);
+
+CREATE TABLE budget (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id INTEGER REFERENCES category(id),
+    month TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK (amount BETWEEN 0 AND 999999999999)
+);
+
+CREATE UNIQUE INDEX budget_category_month ON budget(coalesce(category_id, 0), month);
+
+CREATE INDEX operation_state_date ON operation(review_state, date);
+
+-- Fecha de la nota para las operaciones sin fecha (research R3).
+UPDATE operation SET date = (
+    SELECT date(capture.created_at / 1000, 'unixepoch', 'localtime') FROM capture WHERE capture.id = operation.capture_id
+) WHERE date IS NULL;
+
+-- Operaciones registradas que no pueden ser movimiento vuelven a revisión (FR-023, research R1.1).
+UPDATE operation SET review_state = 'PENDING_REVIEW',
+    missing = trim(missing || CASE WHEN missing = '' THEN '' ELSE ',' END ||
+        CASE WHEN amount IS NULL THEN 'monto' WHEN type = 'TRANSFERENCIA' AND (
+            target_account IS NULL OR lower(target_account) = lower(account) OR
+            NOT EXISTS (SELECT 1 FROM account a WHERE lower(a.name) = lower(operation.target_account))
+        ) AND EXISTS (SELECT 1 FROM account a WHERE lower(a.name) = lower(operation.account)) THEN 'cuenta_destino' ELSE 'cuenta' END, ',')
+WHERE type IN ('GASTO', 'INGRESO', 'TRANSFERENCIA')
+    AND review_state IN ('AUTO_UNREVIEWED', 'ACCEPTED')
+    AND (
+        amount IS NULL
+        OR NOT EXISTS (SELECT 1 FROM account a WHERE lower(a.name) = lower(operation.account))
+        OR (type = 'TRANSFERENCIA' AND (
+            target_account IS NULL OR lower(target_account) = lower(account)
+            OR NOT EXISTS (SELECT 1 FROM account a WHERE lower(a.name) = lower(operation.target_account))
+        ))
+    );
+
+CREATE VIEW movement AS
+SELECT 'NOTE' AS source, o.id AS source_id, o.type AS kind, o.amount AS amount,
+    a.id AS account_id, t.id AS target_account_id, c.id AS category_id,
+    o.description AS description, o.date AS date,
+    CASE WHEN o.review_state = 'AUTO_UNREVIEWED' THEN 1 ELSE 0 END AS unreviewed,
+    o.capture_id AS capture_id
+FROM operation o
+JOIN account a ON lower(a.name) = lower(o.account)
+LEFT JOIN account t ON lower(t.name) = lower(o.target_account)
+LEFT JOIN category c ON lower(c.name) = lower(o.category)
+WHERE o.type IN ('GASTO', 'INGRESO', 'TRANSFERENCIA')
+    AND o.review_state IN ('AUTO_UNREVIEWED', 'ACCEPTED')
+    AND o.amount IS NOT NULL AND o.date IS NOT NULL
+UNION ALL
+SELECT 'MANUAL', m.id, m.kind, m.amount, m.account_id, m.target_account_id, CAST(NULL AS INTEGER),
+    m.description, m.date, 0, CAST(NULL AS INTEGER)
+FROM manual_movement m;

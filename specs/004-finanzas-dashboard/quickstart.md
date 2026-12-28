@@ -11,7 +11,8 @@ Esperado: todas las pruebas pasan, incluidos los casos de `contracts/money-rules
 
 ## En el teléfono
 
-Instalar encima de la versión 0.3.0 para conservar las notas:
+Instalar encima de la versión 0.3.0 para conservar las notas (la base pasa a la versión 5: movimientos,
+presupuestos y hora por defecto en las operaciones):
 
 ```bash
 adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
@@ -31,6 +32,14 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 8. **Fecha de la nota (FR-022)**: sin red, dictar "ayer gasté 10 mil en almuerzo"; activar la red
    al día siguiente → el movimiento queda con la fecha de ayer respecto a la nota.
 9. **Captura**: la barra está en las cuatro pestañas; grabar sigue tomando < 3 s (SC-005).
-10. **Categorías y moneda**: dictar "pagué 80 mil del gimnasio con Nequi" y aceptar la categoría nueva
-    "Gimnasio" → queda en Ajustes con tipo gasto y color; borrar una categoría con movimientos pide
-    otra a la que pasarlos; en Ajustes → Moneda, COP aparece fija.
+10. **Categorías y moneda**: dictar una frase sin categoría que encaje, por ejemplo "vendí unos audífonos
+    en 120 mil y me los pagaron a Nequi" ("gimnasio" suele caer en Entretenimiento) → va a Por revisar
+    con "Categoría (nueva)"; al confirmar queda en Ajustes con el tipo de la operación y el siguiente
+    color libre. Borrar una categoría con movimientos pide otra a la que pasarlos. En Ajustes → Moneda,
+    COP aparece fija.
+11. **Hora por defecto**: dictar "pagué 8 mil de un tinto con Nequi" y abrir el movimiento → la hora es
+    la de la nota y se puede cambiar. Con "ayer…" la hora queda vacía; los recordatorios no se tocan.
+12. **Tarjeta de crédito**: con la cuenta Nu en negativo (deuda), "pagué 100 mil de la tarjeta Nu desde
+    Bancolombia" → transferencia Bancolombia → Nu, la deuda baja y los gastos del mes no cambian. Sin
+    decir desde qué cuenta, va a Por revisar con "Falta: cuenta". "Compré … con la tarjeta Nu" es un
+    gasto de Nu (la deuda sube).

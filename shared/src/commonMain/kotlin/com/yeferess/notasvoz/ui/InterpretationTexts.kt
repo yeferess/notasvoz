@@ -1,7 +1,7 @@
 package com.yeferess.notasvoz.ui
 
 import com.yeferess.notasvoz.interpretation.FieldIssue
-import com.yeferess.notasvoz.interpretation.MoneyFormat
+import com.yeferess.notasvoz.finance.Currency
 import com.yeferess.notasvoz.interpretation.model.InterpretationStatus
 import com.yeferess.notasvoz.interpretation.model.Operation
 import com.yeferess.notasvoz.interpretation.model.OperationType
@@ -13,7 +13,8 @@ import kotlin.time.Instant
 object InterpretationTexts {
     const val TAB_INBOX = "Bandeja"
     const val TAB_REVIEW = "Por revisar"
-    const val TAB_REGISTERED = "Registradas"
+    const val TAB_HOME = "Inicio"
+    const val TAB_MOVEMENTS = "Movimientos"
     const val NOT_CONFIGURED = "Interpretación no configurada"
     const val INTERPRET = "Interpretar"
     const val REINTERPRET = "Volver a interpretar"
@@ -29,7 +30,7 @@ object InterpretationTexts {
     const val CANCEL = "Cancelar"
     const val REPLACE_WARNING = "Se reemplazarán las operaciones de esta nota, incluidas tus correcciones"
     const val REPLACE = "Reemplazar"
-    const val DISCARD_WARNING = "¿Descartar esta operación? Desaparece de Registradas y no se puede deshacer"
+    const val DISCARD_WARNING = "¿Descartar esta operación? Desaparece de Movimientos y no se puede deshacer"
     const val SETTINGS = "Ajustes"
     const val ACCOUNTS = "Cuentas"
     const val CATEGORIES = "Categorías"
@@ -80,11 +81,11 @@ object InterpretationTexts {
     }
 
     /** "Gasto · $20.000 · Nequi · Comida". */
-    fun summary(op: Operation): String {
+    fun summary(op: Operation, currency: Currency = Currency.DEFAULT): String {
         val d = op.draft
         return listOfNotNull(
             type(d.type),
-            d.amount?.let(MoneyFormat::pesos),
+            d.amount?.let(currency::format),
             d.account,
             d.targetAccount?.let { "→ $it" },
             d.category,

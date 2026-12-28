@@ -14,7 +14,7 @@ class FakeNotifier(override var isAppInForeground: Boolean = false) : OperationN
         singles += Single(captureId, title, text, firstOperationId)
     }
 
-    override fun showGrouped(count: Int, totalAmount: Long) {
+    override fun showGrouped(count: Int, totalAmount: Long, totalText: String) {
         grouped += Grouped(count, totalAmount)
     }
 

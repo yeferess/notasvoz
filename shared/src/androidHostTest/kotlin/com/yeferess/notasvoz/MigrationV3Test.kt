@@ -54,7 +54,8 @@ class MigrationV3Test {
     @Test
     fun seedsInitialAccountsAndCategories() {
         val d = versionTwo()
-        NotasVozDatabase.Schema.migrate(d, 2, 3)
+        // Hasta la versión actual: las consultas generadas leen las columnas de la feature 3.
+        NotasVozDatabase.Schema.migrate(d, 2, NotasVozDatabase.Schema.version)
         val catalog = CatalogRepository(NotasVozDatabase(d))
         assertEquals(listOf("Nequi", "Bancolombia", "Davivienda", "Daviplata", "Efectivo"), catalog.accounts())
         assertEquals(
@@ -69,6 +70,6 @@ class MigrationV3Test {
         val db = NotasVozDatabase(d)
         assertEquals(5, CatalogRepository(db).accounts().size)
         assertEquals(11, CatalogRepository(db).categories().size)
-        assertEquals(3L, NotasVozDatabase.Schema.version)
+        assertEquals(5L, NotasVozDatabase.Schema.version)
     }
 }

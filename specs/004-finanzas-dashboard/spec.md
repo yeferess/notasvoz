@@ -347,6 +347,10 @@ se muestra como US$15,00; en la actual, comprobar que todo sigue en pesos.
 
 ## Assumptions
 
+- **Hora por defecto** (hallazgo en el teléfono, 2026-12-28): una operación sin hora toma la hora en que se grabó o escribió la nota, si es del mismo día de la nota; se puede cambiar en la tarjeta. Si la nota dice otro día ("ayer") la hora queda vacía, y los recordatorios no se tocan (su hora es la del aviso, feature 4). Al actualizar, las operaciones existentes reciben la hora con la misma regla.
+
+- **Tarjetas de crédito** (hallazgo en el teléfono, 2026-12-28): una tarjeta es una cuenta más, con saldo negativo = deuda. Comprar con ella es un gasto de la tarjeta (la deuda sube); pagarla o abonarle es una transferencia desde la cuenta con que se paga hacia la tarjeta (la deuda baja y no cuenta como gasto del mes). Si la nota no dice desde qué cuenta, va a "Por revisar" con "Falta: cuenta". Regla agregada al prompt del Worker y a 4 casos de evals (56 en total; ronda con Claude Haiku 5.5: 99,4 % de aciertos, 0 % de autoguardados incorrectos).
+
 - **Cuándo nace un movimiento**: al quedar la operación autoguardada o aceptada, como dice el plan
   consolidado ("afecta saldo y presupuesto de inmediato con marca 'sin revisar'"). Una operación en
   "Por revisar" no afecta saldos.
