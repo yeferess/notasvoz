@@ -19,28 +19,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yeferess.notasvoz.finance.Currency
 import com.yeferess.notasvoz.interpretation.model.Operation
 import com.yeferess.notasvoz.interpretation.model.ReviewState
 
 /** Pestaña "Por revisar" (FR-010, FR-024): transcripción, resumen y faltantes resaltados. */
 @Composable
-fun ReviewTab(state: MainUiState, onOpen: (Long) -> Unit) {
-    OperationList(state.review, InterpretationTexts.REVIEW_EMPTY, onOpen)
-}
-
-/** Pestaña "Registradas" (FR-009, FR-024, FR-025): autoguardadas y aceptadas; notas con filtro. */
-@Composable
-fun RegisteredTab(state: MainUiState, onOpen: (Long) -> Unit, onToggleNotes: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-            FilterChip(selected = state.showNotes, onClick = onToggleNotes, label = { Text(InterpretationTexts.NOTES_FILTER) })
-        }
-        Box(Modifier.weight(1f)) { OperationList(state.visibleRegistered, InterpretationTexts.REGISTERED_EMPTY, onOpen) }
-    }
+fun ReviewTab(state: MainUiState, onOpen: (Long) -> Unit, currency: Currency = Currency.DEFAULT) {
+    OperationList(state.review, InterpretationTexts.REVIEW_EMPTY, onOpen, currency)
 }
 
 @Composable
-private fun OperationList(ops: List<Operation>, empty: String, onOpen: (Long) -> Unit) {
+fun OperationList(ops: List<Operation>, empty: String, onOpen: (Long) -> Unit, currency: Currency = Currency.DEFAULT) {
     Box(Modifier.fillMaxSize()) {
         if (ops.isEmpty()) {
             Text(empty, Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyLarge)
@@ -49,18 +39,18 @@ private fun OperationList(ops: List<Operation>, empty: String, onOpen: (Long) ->
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(ops, key = { it.id }) { op -> OperationRow(op) { onOpen(op.id) } }
+                items(ops, key = { it.id }) { op -> OperationRow(op, currency) { onOpen(op.id) } }
             }
         }
     }
 }
 
 @Composable
-private fun OperationRow(op: Operation, onClick: () -> Unit) {
+private fun OperationRow(op: Operation, currency: Currency, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(InterpretationTexts.summary(op), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(InterpretationTexts.summary(op, currency), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 if (op.reviewState == ReviewState.AUTO_UNREVIEWED) {
                     Text(
                         InterpretationTexts.UNREVIEWED,

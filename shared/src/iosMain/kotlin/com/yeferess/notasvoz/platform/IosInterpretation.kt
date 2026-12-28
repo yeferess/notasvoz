@@ -13,7 +13,7 @@ class IosInterpretationScheduler : InterpretationScheduler {
 
 class IosOperationNotifier : OperationNotifier {
     override fun showSingle(captureId: Long, title: String, text: String, firstOperationId: Long) = Unit
-    override fun showGrouped(count: Int, totalAmount: Long) = Unit
+    override fun showGrouped(count: Int, totalAmount: Long, totalText: String) = Unit
     override fun cancel(captureIds: List<Long>) = Unit
     override val isAppInForeground: Boolean = true
 }

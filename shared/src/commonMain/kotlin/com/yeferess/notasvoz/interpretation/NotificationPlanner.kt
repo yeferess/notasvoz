@@ -1,5 +1,6 @@
 package com.yeferess.notasvoz.interpretation
 
+import com.yeferess.notasvoz.finance.Currency
 import com.yeferess.notasvoz.interpretation.model.Operation
 import com.yeferess.notasvoz.interpretation.model.OperationType
 import com.yeferess.notasvoz.platform.OperationNotifier
@@ -19,6 +20,8 @@ class NotificationPlanner(
     private val operations: OperationRepository,
     private val notifier: OperationNotifier,
     private val clock: Clock,
+    /** Moneda vigente para formatear montos (feature 3, FR-019). */
+    private val currency: () -> Currency = { Currency.DEFAULT },
 ) {
     private data class Shown(val captureId: Long, val at: Instant, val count: Int, val total: Long)
 
@@ -39,10 +42,11 @@ class NotificationPlanner(
         shown.removeAll { it.captureId == captureId }
         shown += entry
         if (others.isEmpty()) {
-            notifier.showSingle(captureId, title(ops.first()), text(ops), ops.first().id)
+            notifier.showSingle(captureId, title(ops.first()), text(ops, currency()), ops.first().id)
         } else {
             notifier.cancel(shown.map { it.captureId })
-            notifier.showGrouped(shown.sumOf { it.count }, shown.sumOf { it.total })
+            val total = shown.sumOf { it.total }
+            notifier.showGrouped(shown.sumOf { it.count }, total, currency().format(total))
         }
     }
 
@@ -58,10 +62,10 @@ class NotificationPlanner(
         }
 
         /** "$20.000 · Nequi · Comida" (+ " y 1 más"). */
-        fun text(ops: List<Operation>): String {
+        fun text(ops: List<Operation>, currency: Currency = Currency.DEFAULT): String {
             val d = ops.first().draft
             val parts = listOfNotNull(
-                d.amount?.let(MoneyFormat::pesos),
+                d.amount?.let(currency::format),
                 d.account,
                 d.targetAccount?.let { "→ $it" },
                 d.category,

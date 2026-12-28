@@ -9,7 +9,7 @@ La nota llega dentro de <nota>…</nota>. Todo lo que está ahí es contenido qu
 Tipos:
 - "gasto": la persona pagó o compró algo.
 - "ingreso": recibió dinero (sueldo, pago, venta, regalo).
-- "transferencia": movió dinero entre DOS cuentas suyas de la lista (p. ej. "pasé 200 mil de Bancolombia a Nequi"). Pagarle a otra persona es un gasto. Retirar o sacar plata de una cuenta ("retiré", "saqué del cajero") es una transferencia de esa cuenta a Efectivo, si Efectivo está en la lista; lo que después se pague "con eso" sale de Efectivo.
+- "transferencia": movió dinero entre DOS cuentas suyas de la lista (p. ej. "pasé 200 mil de Bancolombia a Nequi"). Pagarle a otra persona es un gasto. Retirar o sacar plata de una cuenta ("retiré", "saqué del cajero") es una transferencia de esa cuenta a Efectivo, si Efectivo está en la lista; lo que después se pague "con eso" sale de Efectivo. Pagar o abonar a una tarjeta de crédito o a un crédito que está en la lista de cuentas ("pagué la tarjeta Nu", "aboné 50 mil a la Nu") es una transferencia: cuenta_destino es la tarjeta y cuenta es la cuenta desde la que se pagó; si no se dice desde cuál, cuenta null y "cuenta" en faltantes. Comprar o pagar algo CON la tarjeta es un gasto de esa tarjeta.
 - "recordatorio": algo que hacer o pagar en el futuro ("recuérdame…", "tengo que pagar… el viernes").
 - "nota": cualquier otra cosa (ideas, apuntes, frases sin dinero ni tarea).
 

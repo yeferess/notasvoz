@@ -15,6 +15,7 @@ fun App(container: AppContainer) {
     MaterialTheme {
         val vm = viewModel(key = "capture") { container.createViewModel() }
         val main = viewModel(key = "main") { container.createMainViewModel() }
+        val finance = viewModel(key = "finance") { container.createFinanceViewModel() }
         // Primer plano → mantenimiento (research R9); segundo plano → guardar la grabación (FR-008).
         LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onAppForeground() }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onAppBackground() }
@@ -34,6 +35,6 @@ fun App(container: AppContainer) {
                 container.openRegisteredRequest.value = false
             }
         }
-        MainScreen(vm, main, voiceAvailable = container.recorder.isAvailable, onPlayFile = vm::onPlayFile)
+        MainScreen(vm, main, finance, voiceAvailable = container.recorder.isAvailable, onPlayFile = vm::onPlayFile)
     }
 }

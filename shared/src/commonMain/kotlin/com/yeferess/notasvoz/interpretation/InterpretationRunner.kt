@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -40,6 +41,8 @@ class InterpretationRunner(
     private val log: (String) -> Unit = {},
     /** Se llama tras guardar cada interpretación, fuera de la transacción (notificaciones, US3). */
     private val afterSave: suspend (captureId: Long) -> Unit = {},
+    /** Moneda vigente: los montos de la IA llegan en unidades enteras (feature 3, research R6). */
+    private val currency: () -> com.yeferess.notasvoz.finance.Currency = { com.yeferess.notasvoz.finance.Currency.DEFAULT },
 ) {
     private val mutex = Mutex()
     private var recovered = false
@@ -91,7 +94,8 @@ class InterpretationRunner(
 
         val accounts = catalog.accounts()
         val categories = catalog.categories()
-        val body = RequestBuilder.build(text, clock.now(), zone(), accounts, categories)
+        // "Ahora" es la hora de la nota: "ayer" se cuenta desde que se grabó (FR-022).
+        val body = RequestBuilder.build(text, capture.createdAt, zone(), accounts, categories)
         val result = try {
             transport.post(body)
         } catch (e: Exception) {
@@ -143,7 +147,15 @@ class InterpretationRunner(
                     }
                     c.text?.trim() != sentText -> SaveOutcome.TextChanged
                     else -> {
-                        operations.replaceInterpretation(id, valid, now)
+                        val local = c.createdAt.toLocalDateTime(zone())
+                        operations.replaceInterpretation(
+                            id, valid, now,
+                            noteDate = local.date,
+                            noteTime = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}",
+                            accounts = catalog.accounts(),
+                            categories = catalog.categories(),
+                            unitFactor = currency().fromUnits(1),
+                        )
                         if (c.status == CaptureStatus.PENDING) captures.markProcessed(id, now)
                         queue.delete(id)
                         SaveOutcome.Saved

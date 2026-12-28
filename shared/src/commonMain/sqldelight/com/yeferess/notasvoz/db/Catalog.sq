@@ -3,7 +3,11 @@
 CREATE TABLE account (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-    position INTEGER NOT NULL
+    position INTEGER NOT NULL,
+    -- Feature 3 (data-model.md `account`): saldo antes del primer movimiento, en unidad mínima.
+    initial_balance INTEGER NOT NULL DEFAULT 0 CHECK (initial_balance BETWEEN -999999999999 AND 999999999999),
+    archived INTEGER NOT NULL DEFAULT 0,
+    initial_balance_edited INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX account_name_unique ON account(lower(name));
@@ -11,7 +15,11 @@ CREATE UNIQUE INDEX account_name_unique ON account(lower(name));
 CREATE TABLE category (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-    position INTEGER NOT NULL
+    position INTEGER NOT NULL,
+    -- Feature 3 (data-model.md `category`).
+    kind TEXT NOT NULL DEFAULT 'GASTO' CHECK (kind IN ('GASTO', 'INGRESO')),
+    color INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 11),
+    archived INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE UNIQUE INDEX category_name_unique ON category(lower(name));
@@ -19,8 +27,10 @@ CREATE UNIQUE INDEX category_name_unique ON category(lower(name));
 -- Lista inicial para instalaciones nuevas; la migración 2.sqm inserta la misma.
 INSERT INTO account(name, position) VALUES ('Nequi', 0), ('Bancolombia', 1), ('Davivienda', 2), ('Daviplata', 3), ('Efectivo', 4);
 
-INSERT INTO category(name, position) VALUES ('Comida', 0), ('Mercado', 1), ('Transporte', 2), ('Servicios', 3),
-    ('Arriendo', 4), ('Salud', 5), ('Ropa', 6), ('Entretenimiento', 7), ('Mascotas', 8), ('Universidad', 9), ('Salario', 10);
+INSERT INTO category(name, position, kind, color) VALUES ('Comida', 0, 'GASTO', 0), ('Mercado', 1, 'GASTO', 1),
+    ('Transporte', 2, 'GASTO', 2), ('Servicios', 3, 'GASTO', 3), ('Arriendo', 4, 'GASTO', 4), ('Salud', 5, 'GASTO', 5),
+    ('Ropa', 6, 'GASTO', 6), ('Entretenimiento', 7, 'GASTO', 7), ('Mascotas', 8, 'GASTO', 8),
+    ('Universidad', 9, 'GASTO', 9), ('Salario', 10, 'INGRESO', 10);
 
 selectAccounts:
 SELECT * FROM account ORDER BY position, id;
@@ -51,3 +61,46 @@ UPDATE account SET position = ? WHERE id = ?;
 
 setCategoryPosition:
 UPDATE category SET position = ? WHERE id = ?;
+
+-- ------------------------------------------------------------------ feature 3
+
+selectActiveAccounts:
+SELECT * FROM account WHERE archived = 0 ORDER BY position, id;
+
+selectActiveCategories:
+SELECT * FROM category WHERE archived = 0 ORDER BY position, id;
+
+insertCategoryFull:
+INSERT INTO category(name, position, kind, color)
+VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM category), ?, ?);
+
+setInitialBalance:
+UPDATE account SET initial_balance = ?, initial_balance_edited = 1 WHERE id = ?;
+
+setAccountArchived:
+UPDATE account SET archived = ? WHERE id = ?;
+
+setCategoryKind:
+UPDATE category SET kind = ? WHERE id = ?;
+
+setCategoryColor:
+UPDATE category SET color = ? WHERE id = ?;
+
+setCategoryArchived:
+UPDATE category SET archived = ? WHERE id = ?;
+
+-- Renombrado en cascada (research R2): las operaciones guardan el nombre.
+renameAccountInOperations:
+UPDATE operation SET account = :new WHERE lower(account) = lower(:old);
+
+renameTargetAccountInOperations:
+UPDATE operation SET target_account = :new WHERE lower(target_account) = lower(:old);
+
+clearNewCategoryFlag:
+UPDATE operation SET category_is_new = 0 WHERE lower(category) = lower(:name);
+
+renameCategoryInOperations:
+UPDATE operation SET category = :new, category_is_new = 0 WHERE lower(category) = lower(:old);
+
+usedCategoryColors:
+SELECT color FROM category WHERE archived = 0;

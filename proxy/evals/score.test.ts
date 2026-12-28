@@ -139,8 +139,8 @@ describe("resumen y veredicto (SC-001, SC-002)", () => {
 describe("casos.json", () => {
   const casos = (casosJson as { version: number; casos: CasoEval[] }).casos;
 
-  it("tiene 52 casos con id único", () => {
-    expect(casos).toHaveLength(52);
+  it("tiene 56 casos con id único", () => {
+    expect(casos).toHaveLength(56);
     expect(new Set(casos.map((c) => c.id)).size).toBe(casos.length);
   });
 

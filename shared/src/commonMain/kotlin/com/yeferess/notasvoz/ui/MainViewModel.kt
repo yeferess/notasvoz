@@ -7,7 +7,6 @@ import com.yeferess.notasvoz.catalog.CatalogEntry
 import com.yeferess.notasvoz.catalog.CatalogError
 import com.yeferess.notasvoz.catalog.CatalogKind
 import com.yeferess.notasvoz.catalog.CatalogRepository
-import com.yeferess.notasvoz.catalog.CatalogResult
 import com.yeferess.notasvoz.interpretation.ConfirmResult
 import com.yeferess.notasvoz.interpretation.FieldIssue
 import com.yeferess.notasvoz.interpretation.InterpretationCoordinator
@@ -17,7 +16,7 @@ import com.yeferess.notasvoz.interpretation.model.Operation
 import com.yeferess.notasvoz.interpretation.model.OperationDraft
 import com.yeferess.notasvoz.interpretation.model.OperationType
 import com.yeferess.notasvoz.interpretation.model.ReviewState
-import com.yeferess.notasvoz.money.AmountParser
+import com.yeferess.notasvoz.finance.Currency
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +30,8 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 
-enum class MainTab { INBOX, REVIEW, REGISTERED }
+/** Inicio abre la app (FR-016); Movimientos reemplaza a Registradas (FR-017). */
+enum class MainTab { HOME, INBOX, REVIEW, MOVEMENTS }
 
 /** Campos de la tarjeta tal como los escribe el usuario (texto libre hasta confirmar). */
 data class CardForm(
@@ -63,7 +63,7 @@ data class CatalogUi(
 )
 
 data class MainUiState(
-    val tab: MainTab = MainTab.INBOX,
+    val tab: MainTab = MainTab.HOME,
     val review: List<Operation> = emptyList(),
     val registered: List<Operation> = emptyList(),
     val showNotes: Boolean = false,
@@ -78,9 +78,9 @@ data class MainUiState(
     val catalog: CatalogUi = CatalogUi(),
 ) {
     val reviewCount: Int get() = review.size
-    /** Filtro "Notas": apagado, dinero y recordatorios; encendido, solo las notas (FR-025). */
+    /** Filtro "Notas" de Movimientos: notas y recordatorios, que no son movimientos (FR-017). */
     val visibleRegistered: List<Operation>
-        get() = registered.filter { (it.draft.type == OperationType.NOTA) == showNotes }
+        get() = registered.filter { (it.draft.type == OperationType.NOTA || it.draft.type == OperationType.RECORDATORIO) == showNotes }
 }
 
 /**
@@ -96,6 +96,8 @@ class MainViewModel(
     private val clock: Clock,
     private val scope: CoroutineScope,
     private val io: CoroutineContext,
+    /** Moneda vigente: montos de la tarjeta en su unidad (feature 3, FR-019). */
+    private val currency: () -> Currency = { Currency.DEFAULT },
 ) : ViewModel(scope) {
     private val _state = MutableStateFlow(MainUiState())
     val state: StateFlow<MainUiState> = _state.asStateFlow()
@@ -112,8 +114,9 @@ class MainViewModel(
             .launchIn(scope)
         combine(catalog.observe(CatalogKind.ACCOUNT, io), catalog.observe(CatalogKind.CATEGORY, io)) { a, c -> a to c }
             .onEach { (a, c) ->
-                accounts = a.map { it.name }
-                categories = c.map { it.name }
+                // Solo las activas valen al confirmar (FR-023).
+                accounts = a.filterNot { it.archived }.map { it.name }
+                categories = c.filterNot { it.archived }.map { it.name }
                 _state.update { it.copy(catalog = it.catalog.copy(accounts = a, categories = c)) }
             }
             .launchIn(scope)
@@ -147,11 +150,11 @@ class MainViewModel(
         scope.launch {
             val op = withContext(io) { operations.get(operationId) } ?: return@launch
             val issues = OperationRepository.staleNames(op.draft, accounts, categories)
-            _state.update { it.copy(card = CardUi(op, formOf(op.draft), issues = issues, missing = op.draft.missing)) }
+            _state.update { it.copy(card = CardUi(op, formOf(op.draft, currency()), issues = issues, missing = op.draft.missing)) }
         }
     }
 
-    fun onOpenRegistered() = _state.update { it.copy(tab = MainTab.REGISTERED) }
+    fun onOpenRegistered() = _state.update { it.copy(tab = MainTab.MOVEMENTS) }
 
     fun closeCard() = _state.update { it.copy(card = null) }
 
@@ -160,7 +163,7 @@ class MainViewModel(
     fun onConfirm() {
         val card = _state.value.card ?: return
         val f = card.form
-        val amount = f.amount.trim().takeIf { it.isNotEmpty() }?.let { AmountParser.parse(it) ?: -1L }
+        val amount = f.amount.trim().takeIf { it.isNotEmpty() }?.let { currency().parseInput(it) ?: -1L }
         val draft = OperationDraft(
             type = f.type,
             amount = amount,
@@ -177,6 +180,12 @@ class MainViewModel(
         )
         scope.launch {
             val r = withContext(io) { operations.confirm(card.operation.id, draft, accounts, categories, clock.now()) }
+            if (r == ConfirmResult.Confirmed && draft.categoryIsNew && draft.category != null &&
+                (draft.type == OperationType.GASTO || draft.type == OperationType.INGRESO)
+            ) {
+                // Una categoría nueva aceptada entra a la lista con el tipo de la operación (FR-010, FR-011).
+                withContext(io) { catalog.ensureCategory(draft.category, draft.type.name) }
+            }
             when (r) {
                 ConfirmResult.Confirmed, ConfirmResult.NotFound -> closeCard()
                 is ConfirmResult.Invalid -> _state.update { s -> s.copy(card = s.card?.copy(issues = r.issues)) }
@@ -262,27 +271,10 @@ class MainViewModel(
 
     fun onCloseSettings() = _state.update { it.copy(settingsOpen = false, catalog = it.catalog.copy(error = null)) }
 
-    fun onAddEntry(kind: CatalogKind, name: String): Boolean = catalogResult { catalog.add(kind, name) }
-
-    fun onRenameEntry(kind: CatalogKind, id: Long, name: String): Boolean = catalogResult { catalog.rename(kind, id, name) }
-
-    fun onRemoveEntry(kind: CatalogKind, id: Long) {
-        scope.launch { withContext(io) { catalog.remove(kind, id) } }
-    }
-
-    fun onClearCatalogError() = _state.update { it.copy(catalog = it.catalog.copy(error = null)) }
-
-    /** Síncrono: SQLite local responde en milisegundos y la UI necesita saber si cerrar el campo. */
-    private fun catalogResult(block: () -> CatalogResult): Boolean {
-        val r = block()
-        _state.update { it.copy(catalog = it.catalog.copy(error = (r as? CatalogResult.Error)?.reason)) }
-        return r == CatalogResult.Ok
-    }
-
     companion object {
-        fun formOf(d: OperationDraft) = CardForm(
+        fun formOf(d: OperationDraft, currency: Currency = Currency.DEFAULT) = CardForm(
             type = d.type,
-            amount = d.amount?.toString().orEmpty(),
+            amount = d.amount?.let(currency::toInput).orEmpty(),
             account = d.account,
             targetAccount = d.targetAccount,
             category = d.category,
