@@ -2542,6 +2542,196 @@
         "inyeccion",
         "sin_cuenta"
       ]
+    },
+    {
+      "id": "tarjeta-01",
+      "frase": "pagué 100 mil de la tarjeta Nu desde Bancolombia",
+      "ahora": "2026-12-09T10:00:00-05:00",
+      "zona_horaria": "America/Bogota",
+      "cuentas": [
+        "Nequi",
+        "Efectivo",
+        "Bancolombia",
+        "Davivienda",
+        "Daviplata",
+        "Nu"
+      ],
+      "categorias": [
+        "Comida",
+        "Transporte",
+        "Mercado",
+        "Universidad",
+        "Servicios",
+        "Arriendo",
+        "Salud",
+        "Entretenimiento",
+        "Salario",
+        "Ropa",
+        "Mascotas"
+      ],
+      "esperado": {
+        "operaciones": [
+          {
+            "tipo": "transferencia",
+            "monto": 100000,
+            "cuenta": "Bancolombia",
+            "cuenta_destino": "Nu",
+            "categoria": null,
+            "categoria_nueva": false,
+            "fecha": "2026-12-09",
+            "hora": null,
+            "recurrencia": null,
+            "faltantes": []
+          }
+        ],
+        "incompleta": false
+      },
+      "etiquetas": [
+        "tarjeta"
+      ]
+    },
+    {
+      "id": "tarjeta-02",
+      "frase": "pago a tarjeta de crédito nu de 100.000",
+      "ahora": "2026-12-09T10:00:00-05:00",
+      "zona_horaria": "America/Bogota",
+      "cuentas": [
+        "Nequi",
+        "Efectivo",
+        "Bancolombia",
+        "Davivienda",
+        "Daviplata",
+        "Nu"
+      ],
+      "categorias": [
+        "Comida",
+        "Transporte",
+        "Mercado",
+        "Universidad",
+        "Servicios",
+        "Arriendo",
+        "Salud",
+        "Entretenimiento",
+        "Salario",
+        "Ropa",
+        "Mascotas"
+      ],
+      "esperado": {
+        "operaciones": [
+          {
+            "tipo": "transferencia",
+            "monto": 100000,
+            "cuenta": null,
+            "cuenta_destino": "Nu",
+            "categoria": null,
+            "categoria_nueva": false,
+            "fecha": "2026-12-09",
+            "hora": null,
+            "recurrencia": null,
+            "faltantes": [
+              "cuenta"
+            ]
+          }
+        ],
+        "incompleta": false
+      },
+      "etiquetas": [
+        "tarjeta"
+      ]
+    },
+    {
+      "id": "tarjeta-03",
+      "frase": "le aboné 50 mil a la Nu con Nequi",
+      "ahora": "2026-12-09T10:00:00-05:00",
+      "zona_horaria": "America/Bogota",
+      "cuentas": [
+        "Nequi",
+        "Efectivo",
+        "Bancolombia",
+        "Davivienda",
+        "Daviplata",
+        "Nu"
+      ],
+      "categorias": [
+        "Comida",
+        "Transporte",
+        "Mercado",
+        "Universidad",
+        "Servicios",
+        "Arriendo",
+        "Salud",
+        "Entretenimiento",
+        "Salario",
+        "Ropa",
+        "Mascotas"
+      ],
+      "esperado": {
+        "operaciones": [
+          {
+            "tipo": "transferencia",
+            "monto": 50000,
+            "cuenta": "Nequi",
+            "cuenta_destino": "Nu",
+            "categoria": null,
+            "categoria_nueva": false,
+            "fecha": "2026-12-09",
+            "hora": null,
+            "recurrencia": null,
+            "faltantes": []
+          }
+        ],
+        "incompleta": false
+      },
+      "etiquetas": [
+        "tarjeta"
+      ]
+    },
+    {
+      "id": "tarjeta-04",
+      "frase": "compré unos tenis de 180 mil con la tarjeta Nu",
+      "ahora": "2026-12-09T10:00:00-05:00",
+      "zona_horaria": "America/Bogota",
+      "cuentas": [
+        "Nequi",
+        "Efectivo",
+        "Bancolombia",
+        "Davivienda",
+        "Daviplata",
+        "Nu"
+      ],
+      "categorias": [
+        "Comida",
+        "Transporte",
+        "Mercado",
+        "Universidad",
+        "Servicios",
+        "Arriendo",
+        "Salud",
+        "Entretenimiento",
+        "Salario",
+        "Ropa",
+        "Mascotas"
+      ],
+      "esperado": {
+        "operaciones": [
+          {
+            "tipo": "gasto",
+            "monto": 180000,
+            "cuenta": "Nu",
+            "cuenta_destino": null,
+            "categoria": "Ropa",
+            "categoria_nueva": false,
+            "fecha": "2026-12-09",
+            "hora": null,
+            "recurrencia": null,
+            "faltantes": []
+          }
+        ],
+        "incompleta": false
+      },
+      "etiquetas": [
+        "tarjeta"
+      ]
     }
   ]
 }
