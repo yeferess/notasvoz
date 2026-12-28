@@ -27,7 +27,7 @@ Los textos van en español y los identificadores de código en inglés.
 - **Volver a interpretar** (en el menú de la nota): si hay operaciones aceptadas o corregidas,
   pide confirmar con "Se reemplazarán las operaciones de esta nota, incluidas tus correcciones".
 - **Al terminar una interpretación con la app abierta:** se abre la tarjeta de su primera
-  operación autoguardada, o de la primera por revisar si no hay autoguardadas (FR-015). Es una
+  operación por revisar; si todo se autoguardó, no se abre nada (FR-015). Es una
   hoja inferior que se cierra deslizándola; no se abre mientras se graba o se escribe (espera a
   que termine) y nunca tapa la barra de captura.
 

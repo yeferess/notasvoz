@@ -16,6 +16,10 @@ import com.yeferess.notasvoz.capture.model.CaptureSource
 import com.yeferess.notasvoz.capture.rules.RecordingRules
 import com.yeferess.notasvoz.capture.rules.RetentionPolicy
 import com.yeferess.notasvoz.capture.rules.TextRules
+import com.yeferess.notasvoz.interpretation.InterpretationCoordinator
+import com.yeferess.notasvoz.interpretation.InterpretationJob
+import com.yeferess.notasvoz.interpretation.InterpretationQueue
+import com.yeferess.notasvoz.interpretation.model.InterpretationStatus
 import com.yeferess.notasvoz.platform.AudioFileStore
 import com.yeferess.notasvoz.platform.AudioPlayer
 import com.yeferess.notasvoz.platform.InterruptionCause
@@ -57,8 +61,16 @@ data class CaptureUiState(
     val player: PlayerState = PlayerState.Idle,
     /** Selector de idioma del reconocedor abierto (FR-030); `null` = cerrado. */
     val languagePicker: LanguagePickerUi? = null,
+    /** Falta el token o la URL del servicio: la Bandeja lo avisa (feature 2b). */
+    val interpretationConfigured: Boolean = true,
 ) {
     val canSave: Boolean get() = draft.isNotBlank()
+
+    /** "Reintentar todas" aparece con 2 o más notas fallidas (FR-017). */
+    val failedCount: Int get() = inbox.count { it.status == InterpretationStatus.Failed }
+
+    /** Graba o escribe: la tarjeta de una interpretación espera (FR-015). */
+    val isCapturing: Boolean get() = recording != RecordingUi.Idle || draft.isNotEmpty()
 }
 
 data class InboxItem(
@@ -69,6 +81,8 @@ data class InboxItem(
     val text: String?,
     val audio: AudioAvailability,
     val playing: Boolean = false,
+    /** Estado de interpretación (FR-016, research R8). */
+    val status: InterpretationStatus = InterpretationStatus.NotInterpreted,
 )
 
 data class UndoUi(val id: Long)
@@ -110,6 +124,8 @@ class CaptureViewModel(
     private val zone: TimeZone,
     private val scope: CoroutineScope,
     private val ioContext: CoroutineContext,
+    private val queue: InterpretationQueue? = null,
+    private val interpretation: InterpretationCoordinator? = null,
 ) : ViewModel(scope) {
 
     private val _state = MutableStateFlow(CaptureUiState())
@@ -126,6 +142,7 @@ class CaptureViewModel(
 
     /** Notas cuyo audio no se pudo abrir (R14). */
     private val unplayable = mutableSetOf<Long>()
+    private var jobs: Map<Long, InterpretationJob> = emptyMap()
     private val purgeJobs = mutableMapOf<Long, Job>()
 
     init {
@@ -164,6 +181,24 @@ class CaptureViewModel(
             .launchIn(scope)
 
         service.events.onEach(::onServiceEvent).launchIn(scope)
+
+        if (interpretation != null) {
+            _state.update { it.copy(interpretationConfigured = interpretation.isConfigured) }
+            interpretation.onAppStart()
+        }
+        queue?.observeAll(ioContext)
+            ?.onEach { list ->
+                jobs = list.associateBy { it.captureId }
+                refreshInbox()
+            }
+            ?.launchIn(scope)
+        // Las esperas de reintento cambian de "reintento en …" a "Pendiente" con el tiempo.
+        if (queue != null) scope.launch {
+            while (true) {
+                delay(STATUS_REFRESH_MS)
+                refreshInbox()
+            }
+        }
 
         speechLanguage.state
             .onEach { s -> _state.update { if (it.languagePicker == null) it else it.copy(languagePicker = picker(s)) } }
@@ -261,6 +296,18 @@ class CaptureViewModel(
         }
         // El idioma pudo terminar de descargarse mientras la app estaba en segundo plano.
         scope.launch { refreshLanguage() }
+        interpretation?.onAppStart()
+    }
+
+    // ------------------------------------------------------------ interpretación (feature 2b)
+
+    /** "Interpretar" (notas anteriores) o "Volver a interpretar" de una nota fallida (FR-017, FR-026). */
+    fun onInterpret(id: Long) {
+        scope.launch { interpretation?.interpretNow(id) }
+    }
+
+    fun onRetryAllFailed() {
+        scope.launch { interpretation?.retryAllFailed() }
     }
 
     // ------------------------------------------------------------ idioma (FR-030)
@@ -343,6 +390,11 @@ class CaptureViewModel(
     }
 
     fun onPause() = player.pause()
+
+    /** Audio de una nota ya procesada, desde la tarjeta de su operación (FR-012). */
+    fun onPlayFile(file: String) {
+        player.play(file)
+    }
 
     fun onEdit(id: Long) {
         val c = captures.firstOrNull { it.id == id } ?: return
@@ -428,10 +480,12 @@ class CaptureViewModel(
             else -> AudioAvailability.Available
         },
         playing = c.audioFile != null && c.audioFile == playingFile,
+        status = InterpretationCoordinator.statusOf(c, jobs[c.id], clock.now()),
     )
 
     private companion object {
         const val TICK_MS = 100L
         const val DRAFT_DEBOUNCE_MS = 300L
+        const val STATUS_REFRESH_MS = 15_000L
     }
 }

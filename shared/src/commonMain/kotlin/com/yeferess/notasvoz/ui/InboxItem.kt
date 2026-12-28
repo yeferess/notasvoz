@@ -35,6 +35,9 @@ fun InboxItemCard(
     onPause: () -> Unit,
     onEdit: () -> Unit,
     onDiscard: () -> Unit,
+    statusLabel: String? = null,
+    onInterpret: (() -> Unit)? = null,
+    interpretLabel: String = "",
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 4.dp)) {
@@ -56,6 +59,18 @@ fun InboxItemCard(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
+            if (statusLabel != null) {
+                Text(
+                    statusLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (item.status == com.yeferess.notasvoz.interpretation.model.InterpretationStatus.Failed) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 when (item.audio) {
                     AudioAvailability.Available -> TextButton(onClick = if (item.playing) onPause else onPlay) {
@@ -70,6 +85,7 @@ fun InboxItemCard(
                     AudioAvailability.None -> Unit
                 }
                 Spacer(Modifier.weight(1f))
+                if (onInterpret != null) TextButton(onClick = onInterpret) { Text(interpretLabel) }
                 TextButton(onClick = onEdit) { Text(stringResource(Res.string.edit)) }
                 TextButton(onClick = onDiscard) { Text(stringResource(Res.string.discard)) }
             }

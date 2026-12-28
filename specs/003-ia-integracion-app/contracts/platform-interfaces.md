@@ -11,7 +11,8 @@ interface InterpretationTransport {
 }
 sealed interface TransportResult {
     data class Http(val status: Int, val body: String, val retryAfterS: Long?) : TransportResult
-    data object NoNetwork : TransportResult   // sin red, DNS o tiempo agotado antes de responder
+    data object NoNetwork : TransportResult   // sin red, DNS o tiempo agotado antes de enviar
+    data object TimedOutAfterSend : TransportResult // se envió y no llegó respuesta en 20 s: gasta cupo (R3)
 }
 ```
 
@@ -35,7 +36,7 @@ interface InterpretationScheduler {
 
 ```kotlin
 interface OperationNotifier {
-    fun showSingle(captureId: Long, summary: String, firstOperationId: Long)
+    fun showSingle(captureId: Long, title: String, text: String, firstOperationId: Long)  // "Gasto registrado" / "$20.000 · Nequi · Comida"
     fun showGrouped(count: Int, totalAmount: Long)
     fun cancel(captureIds: List<Long>)
     val isAppInForeground: Boolean

@@ -43,6 +43,9 @@ recordatorios (feature 4) y accesos rápidos (feature 5)."
   reemplazarán todas las operaciones de la nota, incluidas las corregidas, y pide confirmar.
 - Q: ¿Cómo se reintentan varias notas fallidas? → A: Con 2 o más en "No se pudo interpretar", la
   Bandeja muestra "Reintentar todas".
+- Q: ¿La tarjeta se abre sola también cuando la nota se autoguardó completa? → A: No; solo si quedó algo por revisar (ajuste tras la verificación en el teléfono, FR-015).
+- Q: ¿El filtro "Notas" suma las notas a la lista o muestra solo las notas? → A: Solo las notas (ajuste tras la verificación en el teléfono, FR-025).
+- Q: ¿Se puede descartar una operación ya registrada? → A: Sí, desde su tarjeta en "Registradas", con confirmación (FR-014).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -283,7 +286,8 @@ puede pedir "Volver a interpretar". La interpretación anterior se reemplaza.
   (Principio II).
 - **FR-025**: Las operaciones de tipo `nota` autoguardadas MUST NOT generar notificación ni
   contar en las notificaciones agrupadas, y en "Registradas" MUST verse solo al activar el filtro
-  "Notas", que viene apagado. Si una operación `nota` va a "Por revisar", se muestra ahí como las
+  "Notas", que viene apagado. Con el filtro encendido, "Registradas" muestra solo las notas; apagado,
+  solo dinero y recordatorios. Si una operación `nota` va a "Por revisar", se muestra ahí como las
   demás.
 - **FR-010**: En "Por revisar", el usuario MUST poder ver la transcripción junto a cada
   operación, completar o corregir sus campos, y confirmarla o descartarla.
@@ -302,9 +306,12 @@ puede pedir "Volver a interpretar". La interpretación anterior se reemplaza.
   Deshacer ni Editar, que abre la pestaña "Registradas".
 - **FR-014**: Deshacer MUST mover la operación autoguardada de "Registradas" a "Por revisar";
   Editar MUST abrir su tarjeta. En "Registradas", el usuario MUST poder abrir cualquier operación
-  para confirmarla (quitar "sin revisar"), editarla o devolverla a "Por revisar".
-- **FR-015**: Con la app en pantalla, MUST mostrarse la tarjeta de confirmación en lugar de la
-  notificación, como una hoja inferior que se cierra deslizándola. La tarjeta MUST NOT abrirse
+  para confirmarla (quitar "sin revisar"), editarla, devolverla a "Por revisar" o descartarla
+  (con confirmación; desaparece de "Registradas").
+- **FR-015**: Con la app en pantalla, la tarjeta de confirmación MUST abrirse sola solo si la nota
+  dejó alguna operación en "Por revisar" (la primera de ellas); si todo se autoguardó, MUST NOT
+  abrirse y la operación queda en "Registradas" sin interrumpir. La tarjeta es una hoja inferior
+  que se cierra deslizándola. La tarjeta MUST NOT abrirse
   mientras el usuario graba o escribe (se muestra al terminar) y MUST NOT tapar la barra de
   captura (Principio II).
 - **FR-016**: El usuario MUST poder ver el estado de interpretación de cada nota en la Bandeja:

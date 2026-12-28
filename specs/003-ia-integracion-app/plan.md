@@ -134,7 +134,9 @@ shared/src/commonMain/
     └── ui/
         ├── MainScreen.kt             # tres pestañas + barra de captura
         ├── MainViewModel.kt          # pestaña y tarjeta abiertas (research R12)
-        ├── ReviewTab.kt, RegisteredTab.kt, OperationCard.kt
+        ├── OperationLists.kt         # ReviewTab y RegisteredTab
+        ├── OperationCard.kt          # hoja inferior y diálogo de reemplazo
+        ├── InterpretationTexts.kt    # textos en español de la feature
         └── CatalogSettingsScreen.kt
 shared/src/androidMain/kotlin/com/yeferess/notasvoz/platform/
 ├── HttpInterpretationTransport.kt    # HttpURLConnection, HTTPS, 15 s + margen

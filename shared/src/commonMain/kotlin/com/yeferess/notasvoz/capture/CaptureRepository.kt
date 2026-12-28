@@ -38,6 +38,7 @@ class CaptureRepository(private val db: NotasVozDatabase) {
         audioDurationMs: Long? = null,
         createdAt: Instant,
         statusChangedAt: Instant? = null,
+        legacy: Boolean = false,
     ): Long = q.transactionWithResult {
         q.insert(
             source = source.name,
@@ -47,6 +48,7 @@ class CaptureRepository(private val db: NotasVozDatabase) {
             audio_duration_ms = audioDurationMs,
             created_at = createdAt.toEpochMilliseconds(),
             status_changed_at = statusChangedAt?.toEpochMilliseconds(),
+            legacy = if (legacy) 1L else 0L,
         )
         q.lastInsertRowId().executeAsOne()
     }
@@ -68,7 +70,15 @@ class CaptureRepository(private val db: NotasVozDatabase) {
 
     fun processedWithAudio(): List<Capture> = byStatus(CaptureStatus.PROCESSED).filter { it.audioFile != null }
 
-    fun delete(id: Long) = q.deleteById(id)
+    fun setLegacy(id: Long, legacy: Boolean) = q.setLegacy(if (legacy) 1L else 0L, id)
+
+    /** Borrado completo: la nota, su trabajo de la cola, su interpretación y sus operaciones. */
+    fun delete(id: Long) = db.transaction {
+        db.interpretationJobQueries.deleteJob(id)
+        db.interpretationQueries.deleteOperationsForCapture(id)
+        db.interpretationQueries.deleteInterpretation(id)
+        q.deleteById(id)
+    }
 
     fun audioFiles(): Set<String> = q.selectAudioFiles().executeAsList().filterNotNull().toSet()
 
@@ -83,5 +93,6 @@ class CaptureRepository(private val db: NotasVozDatabase) {
         audioDurationMs = row.audio_duration_ms,
         createdAt = Instant.fromEpochMilliseconds(row.created_at),
         statusChangedAt = row.status_changed_at?.let(Instant::fromEpochMilliseconds),
+        legacy = row.legacy != 0L,
     )
 }

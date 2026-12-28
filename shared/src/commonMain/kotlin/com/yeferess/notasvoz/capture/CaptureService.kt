@@ -78,6 +78,8 @@ class CaptureService(
     private val drafts: DraftRepository,
     /** Idioma del reconocedor para cada grabación nueva (FR-030); `null` = sin transcribir. */
     private val language: () -> String? = { null },
+    /** Una nota quedó lista para interpretarse (feature 2b, FR-001). Corre fuera del candado. */
+    private val onNoteReady: suspend (Long) -> Unit = {},
 ) {
     private val mutex = Mutex()
 
@@ -103,7 +105,11 @@ class CaptureService(
      * research R13). Si el disco está lleno no cambia nada (FR-015).
      */
     suspend fun saveKeyboard(text: String): SaveResult = locked {
-        if (!TextRules.isValidKeyboard(text)) return@locked SaveResult.Invalid
+        saveKeyboardLocked(text)
+    }.also { if (it is SaveResult.Saved) onNoteReady(it.id) }
+
+    private fun saveKeyboardLocked(text: String): SaveResult {
+        if (!TextRules.isValidKeyboard(text)) return SaveResult.Invalid
         try {
             val now = clock.now()
             val id = repo.transaction {
@@ -111,9 +117,9 @@ class CaptureService(
                 drafts.clear(now)
                 id
             }
-            SaveResult.Saved(id)
+            return SaveResult.Saved(id)
         } catch (e: Exception) {
-            if (isDiskFull(e)) SaveResult.StorageFull else throw e
+            if (isDiskFull(e)) return SaveResult.StorageFull else throw e
         }
     }
 
@@ -133,6 +139,21 @@ class CaptureService(
                 EditResult.Saved
             }
         }
+    }.also { if (it == EditResult.Saved) onNoteReady(id) }
+
+    /**
+     * Corrige la transcripción de una nota ya procesada (FR-017). No la devuelve a la Bandeja ni
+     * la encola: la UI ofrece "Volver a interpretar".
+     */
+    suspend fun editProcessedText(id: Long, text: String): EditResult = locked {
+        val c = repo.get(id)?.takeIf { it.status == CaptureStatus.PROCESSED } ?: return@locked EditResult.NotFound
+        when (val r = TextRules.forEdit(c.source, text)) {
+            TextRules.Edit.Reject -> EditResult.Invalid
+            is TextRules.Edit.Accept -> {
+                repo.updateText(id, r.text)
+                EditResult.Saved
+            }
+        }
     }
 
     /** Saca la nota de la bandeja; se borra del todo cuando vence el "Deshacer" (FR-020, research R8). */
@@ -142,9 +163,13 @@ class CaptureService(
         repo.updateStatus(id, CaptureStatus.DISCARDED, clock.now())
     }
 
-    suspend fun undoDiscard(id: Long) = locked {
-        if (repo.get(id)?.status != CaptureStatus.DISCARDED) return@locked
-        repo.updateStatus(id, CaptureStatus.PENDING, null)
+    suspend fun undoDiscard(id: Long) {
+        val restored = locked {
+            if (repo.get(id)?.status != CaptureStatus.DISCARDED) return@locked false
+            repo.updateStatus(id, CaptureStatus.PENDING, null)
+            true
+        }
+        if (restored) onNoteReady(id)
     }
 
     // ---------------------------------------------------------------- voz
@@ -211,10 +236,12 @@ class CaptureService(
         file?.let(files::delete)
     }
 
+    /** Al cerrarse la transcripción, la nota de voz con texto queda lista para interpretarse. */
     private fun closeSessionLater(id: Long) {
         scope.launch {
             delay(RecordingRules.TRANSCRIPT_GRACE_MS)
-            mutex.withLock { sessions.remove(id)?.open = false }
+            val wasOpen = mutex.withLock { sessions.remove(id)?.also { it.open = false } != null }
+            if (wasOpen) onNoteReady(id)
         }
     }
 

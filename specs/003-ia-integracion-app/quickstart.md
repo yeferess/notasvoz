@@ -27,6 +27,15 @@ el CI.
 Cubren la cola, los reintentos y el tope de 3, la validación del contrato, las reglas de
 autoguardado, la agrupación de notificaciones, las cuentas y categorías y la migración 2 → 3.
 
+Para instalar en el teléfono conservando las notas (corre la migración al abrir):
+
+```bash
+adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
+```
+
+Tras "Forzar detención" desde Ajustes de Android, la cola espera hasta que abras la app: es una
+pausa de Android, no un fallo.
+
 ## 4. Lista de verificación en el teléfono (Principio VII)
 
 Cada prueba gasta cupo real del Worker (60 notas al día). Esta lista usa unas 25.

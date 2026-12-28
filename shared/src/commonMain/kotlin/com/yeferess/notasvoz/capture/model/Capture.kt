@@ -16,6 +16,8 @@ enum class CaptureStatus { RECORDING, PENDING, PROCESSED, DISCARDED }
  *   cuando el audio ya se borró.
  * - [createdAt]: momento de captura (para voz, cuando empezó la grabación).
  * - [statusChangedAt]: cuándo pasó a `PROCESSED` o `DISCARDED`.
+ * - [legacy]: nota anterior a la feature 2b o guardada sin interpretación configurada; no entra
+ *   sola a la cola (FR-026).
  */
 data class Capture(
     val id: Long,
@@ -26,4 +28,5 @@ data class Capture(
     val audioDurationMs: Long?,
     val createdAt: Instant,
     val statusChangedAt: Instant?,
+    val legacy: Boolean = false,
 )

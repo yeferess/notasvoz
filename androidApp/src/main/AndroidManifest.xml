@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Grabar notas de voz. Sin INTERNET: nada sale del teléfono (constitución, Principio III). -->
+    <!-- Grabar notas de voz. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Red: solo para el servicio de interpretación (feature 2b). Se envía únicamente el texto de
+         la nota, la fecha y las listas de cuentas y categorías; el audio nunca sale del teléfono
+         (constitución, Principio III). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Avisos de operaciones registradas (feature 2b, FR-013). Opcional: sin él todo funciona. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Visibilidad del servicio de reconocimiento de voz del sistema (Android 11+). -->
     <queries>
@@ -12,6 +21,7 @@
     </queries>
 
     <application
+        android:name=".NotasVozApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -20,6 +30,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:exported="true"
+            android:launchMode="singleTop"
             android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -27,6 +38,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Deshacer desde la notificación (feature 2b, FR-014). -->
+        <receiver
+            android:name="com.yeferess.notasvoz.platform.NotificationActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

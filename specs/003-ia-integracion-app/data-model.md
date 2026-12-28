@@ -49,6 +49,7 @@ AUTO_UNREVIEWED ── Deshacer / Devolver ─────────► PENDIN
 PENDING_REVIEW  ── completar + Confirmar ───────► ACCEPTED   (valida FR-011)
 PENDING_REVIEW  ── Descartar ───────────────────► DISCARDED
 ACCEPTED        ── Devolver a revisión ──────────► PENDING_REVIEW
+AUTO_UNREVIEWED / ACCEPTED ── Descartar (confirmado) ► DISCARDED
 ```
 
 **Pestañas:**
