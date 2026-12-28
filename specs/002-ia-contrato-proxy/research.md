@@ -197,7 +197,8 @@ Decisiones técnicas de la feature 2a. Cada una tiene la decisión, por qué y q
   - El dueño verifica los términos vigentes de ambos proveedores al crear las claves; es un ítem
     de la lista de verificación del quickstart. La fecha de cada revisión se anota aquí, y la
     revisión se repite cada vez que se cambia de proveedor.
-  - **Revisiones:** Anthropic — pendiente; OpenAI — pendiente.
+  - **Revisiones:** Anthropic — revisado por el dueño el 2026-12-16 (proveedor activo); OpenAI —
+    sin revisar, obligatorio antes de activarlo en producción.
 - **Descartado**: planes de consumo o capas gratuitas que pueden usar datos para entrenar.
 
 ## R11. Límites de uso: un Durable Object

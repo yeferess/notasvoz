@@ -1,0 +1,53 @@
+-- Cuentas y categorías que se envían al servicio (feature 2b, data-model.md `account` y
+-- `category`, FR-022). Únicas sin importar mayúsculas.
+CREATE TABLE account (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
+    position INTEGER NOT NULL
+);
+
+CREATE UNIQUE INDEX account_name_unique ON account(lower(name));
+
+CREATE TABLE category (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
+    position INTEGER NOT NULL
+);
+
+CREATE UNIQUE INDEX category_name_unique ON category(lower(name));
+
+-- Lista inicial para instalaciones nuevas; la migración 2.sqm inserta la misma.
+INSERT INTO account(name, position) VALUES ('Nequi', 0), ('Bancolombia', 1), ('Davivienda', 2), ('Daviplata', 3), ('Efectivo', 4);
+
+INSERT INTO category(name, position) VALUES ('Comida', 0), ('Mercado', 1), ('Transporte', 2), ('Servicios', 3),
+    ('Arriendo', 4), ('Salud', 5), ('Ropa', 6), ('Entretenimiento', 7), ('Mascotas', 8), ('Universidad', 9), ('Salario', 10);
+
+selectAccounts:
+SELECT * FROM account ORDER BY position, id;
+
+selectCategories:
+SELECT * FROM category ORDER BY position, id;
+
+insertAccount:
+INSERT INTO account(name, position) VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM account));
+
+insertCategory:
+INSERT INTO category(name, position) VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM category));
+
+renameAccount:
+UPDATE account SET name = ? WHERE id = ?;
+
+renameCategory:
+UPDATE category SET name = ? WHERE id = ?;
+
+deleteAccount:
+DELETE FROM account WHERE id = ?;
+
+deleteCategory:
+DELETE FROM category WHERE id = ?;
+
+setAccountPosition:
+UPDATE account SET position = ? WHERE id = ?;
+
+setCategoryPosition:
+UPDATE category SET position = ? WHERE id = ?;

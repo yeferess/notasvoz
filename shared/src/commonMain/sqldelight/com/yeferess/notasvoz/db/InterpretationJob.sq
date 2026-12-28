@@ -1,0 +1,65 @@
+-- Cola de interpretación (feature 2b, data-model.md `interpretation_job`, research R1).
+-- Una fila por nota que espera o falló. Nunca guarda contenido salvo `sent_text` durante el intento.
+CREATE TABLE interpretation_job (
+    capture_id INTEGER PRIMARY KEY NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('QUEUED', 'RUNNING', 'FAILED')),
+    sent_text TEXT,
+    costly_attempts INTEGER NOT NULL DEFAULT 0,
+    backoff_step INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER NOT NULL,
+    last_error TEXT,
+    enqueued_at INTEGER NOT NULL
+);
+
+CREATE INDEX interpretation_job_due ON interpretation_job(state, next_attempt_at, enqueued_at);
+
+insertQueued:
+INSERT OR REPLACE INTO interpretation_job(capture_id, state, sent_text, costly_attempts, backoff_step, next_attempt_at, last_error, enqueued_at)
+VALUES (?, 'QUEUED', NULL, 0, 0, ?, NULL, ?);
+
+selectJob:
+SELECT * FROM interpretation_job WHERE capture_id = ?;
+
+selectAll:
+SELECT * FROM interpretation_job;
+
+-- La más antigua cuyo turno ya llegó (research R2).
+selectNextDue:
+SELECT * FROM interpretation_job WHERE state = 'QUEUED' AND next_attempt_at <= ?
+ORDER BY enqueued_at, capture_id LIMIT 1;
+
+-- Paso atómico QUEUED → RUNNING (FR-027): si no cambia ninguna fila, otro ya la tomó.
+claim:
+UPDATE interpretation_job SET state = 'RUNNING', sent_text = ? WHERE capture_id = ? AND state = 'QUEUED';
+
+changes:
+SELECT changes();
+
+reschedule:
+UPDATE interpretation_job SET state = 'QUEUED', sent_text = NULL, costly_attempts = ?, backoff_step = ?,
+    next_attempt_at = ?, last_error = ?
+WHERE capture_id = ?;
+
+fail:
+UPDATE interpretation_job SET state = 'FAILED', sent_text = NULL, costly_attempts = ?, last_error = ?
+WHERE capture_id = ?;
+
+-- Recuperación al arrancar (FR-027): el intento interrumpido cuenta para el tope.
+recoverRunning:
+UPDATE interpretation_job SET state = 'QUEUED', sent_text = NULL, costly_attempts = costly_attempts + 1
+WHERE state = 'RUNNING';
+
+failExhausted:
+UPDATE interpretation_job SET state = 'FAILED', last_error = coalesce(last_error, 'interrumpido')
+WHERE state = 'QUEUED' AND costly_attempts >= ?;
+
+-- Reintentar todas (FR-017).
+requeueFailed:
+UPDATE interpretation_job SET state = 'QUEUED', costly_attempts = 0, backoff_step = 0, next_attempt_at = ?, last_error = NULL
+WHERE state = 'FAILED';
+
+minNextAttempt:
+SELECT min(next_attempt_at) AS next_at FROM interpretation_job WHERE state = 'QUEUED';
+
+deleteJob:
+DELETE FROM interpretation_job WHERE capture_id = ?;

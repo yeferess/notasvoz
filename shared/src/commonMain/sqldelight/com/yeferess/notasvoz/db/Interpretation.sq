@@ -1,0 +1,91 @@
+-- Interpretación de una nota y sus operaciones (feature 2b, data-model.md `interpretation` y
+-- `operation`). Una interpretación por nota; volver a interpretar la reemplaza.
+CREATE TABLE interpretation (
+    capture_id INTEGER PRIMARY KEY NOT NULL,
+    contract_version INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    incomplete INTEGER NOT NULL DEFAULT 0,
+    interpreted_at INTEGER NOT NULL
+);
+
+CREATE TABLE operation (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    capture_id INTEGER NOT NULL,
+    position INTEGER NOT NULL CHECK (position BETWEEN 0 AND 4),
+    type TEXT NOT NULL CHECK (type IN ('GASTO', 'INGRESO', 'TRANSFERENCIA', 'RECORDATORIO', 'NOTA')),
+    amount INTEGER CHECK (amount IS NULL OR amount > 0),
+    account TEXT,
+    target_account TEXT,
+    category TEXT,
+    category_is_new INTEGER NOT NULL DEFAULT 0,
+    description TEXT,
+    date TEXT,
+    time TEXT,
+    recurrence TEXT,
+    confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+    missing TEXT NOT NULL DEFAULT '',
+    review_state TEXT NOT NULL CHECK (review_state IN ('AUTO_UNREVIEWED', 'PENDING_REVIEW', 'ACCEPTED', 'DISCARDED')),
+    review_changed_at INTEGER NOT NULL,
+    notified INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX operation_capture ON operation(capture_id, position);
+CREATE INDEX operation_review_state ON operation(review_state, review_changed_at DESC);
+
+upsertInterpretation:
+INSERT OR REPLACE INTO interpretation(capture_id, contract_version, provider, model, incomplete, interpreted_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+selectInterpretation:
+SELECT * FROM interpretation WHERE capture_id = ?;
+
+deleteInterpretation:
+DELETE FROM interpretation WHERE capture_id = ?;
+
+insertOperation:
+INSERT INTO operation(capture_id, position, type, amount, account, target_account, category, category_is_new,
+    description, date, time, recurrence, confidence, missing, review_state, review_changed_at, notified)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0);
+
+deleteOperationsForCapture:
+DELETE FROM operation WHERE capture_id = ?;
+
+selectOperationsForCapture:
+SELECT * FROM operation WHERE capture_id = ? ORDER BY position;
+
+selectOperation:
+SELECT * FROM operation WHERE id = ?;
+
+-- Operaciones con el texto y el audio de su nota, para las pestañas y la tarjeta.
+selectWithCapture:
+SELECT operation.*, capture.text AS capture_text, capture.audio_file AS capture_audio, capture.created_at AS capture_created_at
+FROM operation JOIN capture ON capture.id = operation.capture_id
+WHERE operation.review_state IN ?
+ORDER BY operation.review_changed_at DESC, operation.capture_id DESC, operation.position;
+
+selectOneWithCapture:
+SELECT operation.*, capture.text AS capture_text, capture.audio_file AS capture_audio, capture.created_at AS capture_created_at
+FROM operation JOIN capture ON capture.id = operation.capture_id
+WHERE operation.id = ?;
+
+updateReviewState:
+UPDATE operation SET review_state = ?, review_changed_at = ? WHERE id = ?;
+
+updateFields:
+UPDATE operation SET type = ?, amount = ?, account = ?, target_account = ?, category = ?, category_is_new = ?,
+    description = ?, date = ?, time = ?, missing = ?, review_state = ?, review_changed_at = ?
+WHERE id = ?;
+
+-- Autoguardadas aún sin notificar (research R9).
+selectUnnotifiedAuto:
+SELECT * FROM operation WHERE review_state = 'AUTO_UNREVIEWED' AND notified = 0 ORDER BY review_changed_at, capture_id, position;
+
+markNotified:
+UPDATE operation SET notified = 1 WHERE id IN ?;
+
+countByState:
+SELECT count(*) FROM operation WHERE review_state = ?;
+
+countUserTouched:
+SELECT count(*) FROM operation WHERE capture_id = ? AND review_state IN ('ACCEPTED', 'DISCARDED');
